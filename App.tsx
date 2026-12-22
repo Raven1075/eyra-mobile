@@ -92,7 +92,7 @@ export default function App() {
       const rank: Record<PersonalTask["priority"], number> = { urgent: 0, high: 1, normal: 2, low: 3 };
       return rank[a.priority] - rank[b.priority];
     }
-    return new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime();
+    return 0;
   });
 
   function message(text: string, isError = false) {
