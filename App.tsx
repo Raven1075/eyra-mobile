@@ -14,7 +14,7 @@ import {
   View
 } from "react-native";
 import { StatusBar as ExpoStatusBar } from "expo-status-bar";
-import { authApi, personalApi, type AuthUser, type PersonalTask, type PersonalEvent, type PersonalReminder, type PersonalNote, type PersonalProject, type PersonalRoutine } from "./src/api/client";
+import { authApi, personalApi, type AuthUser, type PersonalTask, type PersonalEvent, type PersonalReminder, type PersonalNote, type PersonalProject, type PersonalRoutine, type PersonalRoutineAnalytics } from "./src/api/client";
 import { clearSession, readSession, saveSession } from "./src/auth/session";
 
 type Screen = "login" | "register" | "forgot" | "reset" | "verify" | "home";
@@ -65,6 +65,7 @@ export default function App() {
   const [eventEnd, setEventEnd] = useState("10:00");
   const [reminders, setReminders] = useState<PersonalReminder[]>([]);
   const [routines, setRoutines] = useState<PersonalRoutine[]>([]);
+  const [routineAnalytics, setRoutineAnalytics] = useState<PersonalRoutineAnalytics[] | null>(null);
   const [routineHistoryId, setRoutineHistoryId] = useState<string | null>(null);
   const [routineHistory, setRoutineHistory] = useState<Record<string, { entries: { _id: string; title: string; status: string; routineOccurrenceKey: string; completedAt?: string }[]; summary: { total: number; completed: number; pending: number } }>>({});
   const [routineTitle, setRoutineTitle] = useState("");
@@ -345,6 +346,11 @@ export default function App() {
   async function completeRoutine(routineId: string) {
     if (!accessToken || !workspaceId) return;
     await run(async () => { const result = await personalApi.completeRoutine(accessToken, workspaceId, routineId); setRoutines(current => current.map(item => item._id === routineId ? result.routine : item)); setRoutineHistory(current => { const previous = current[routineId]; if (!previous) return current; const entries = [result.task, ...previous.entries.filter(entry => entry._id !== result.task._id)]; return { ...current, [routineId]: { entries, summary: { total: previous.summary.total + (previous.entries.some(entry => entry._id === result.task._id) ? 0 : 1), completed: previous.summary.completed + (previous.entries.some(entry => entry._id === result.task._id && entry.status === "completed") ? 0 : 1), pending: Math.max(0, previous.summary.pending - (previous.entries.some(entry => entry._id === result.task._id) ? 0 : 1)) } } }; }); });
+  }
+
+  async function loadRoutineAnalytics() {
+    if (!accessToken || !workspaceId) return;
+    await run(async () => { const result = await personalApi.getRoutineAnalytics(accessToken, workspaceId); setRoutineAnalytics(result.analytics); });
   }
 
   async function showRoutineHistory(routineId: string) {
@@ -644,6 +650,12 @@ export default function App() {
                     {routineFrequency === "monthly" ? <><Text style={styles.formLabel}>DAY OF MONTH · 1–31</Text><TextInput value={routineDayOfMonth} onChangeText={setRoutineDayOfMonth} keyboardType="number-pad" placeholder="1" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} /></> : null}
                     <View style={styles.timeRow}><View style={styles.timeField}><Text style={styles.formLabel}>START DATE</Text><TextInput value={routineStartDate} onChangeText={setRoutineStartDate} placeholder="YYYY-MM-DD" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} /></View><View style={styles.timeField}><Text style={styles.formLabel}>TIME · 24H</Text><TextInput value={routineTime} onChangeText={setRoutineTime} placeholder="08:00" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} /></View></View>
                     <Pressable onPress={saveRoutine} disabled={busy || !routineTitle.trim()} style={[styles.eventButton, (busy || !routineTitle.trim()) && { opacity: 0.45 }]}><Text style={styles.eventButtonText}>Create routine</Text></Pressable>
+                  </View>
+                  <View style={styles.eventComposer}>
+                    <Text style={styles.formLabel}>ROUTINE CONSISTENCY</Text>
+                    <Text style={styles.eventTime}>Completion rates over 30 days · streaks over 90 days</Text>
+                    <Pressable onPress={loadRoutineAnalytics} disabled={busy} style={styles.eventButton}><Text style={styles.eventButtonText}>Refresh insights</Text></Pressable>
+                    {routineAnalytics ? (routineAnalytics.length ? routineAnalytics.map(item => <View key={item.routineId} style={{ marginTop: 12 }}><Text style={styles.eventName}>{item.title}</Text><Text style={styles.eventTime}>{item.completed30}/{item.scheduled30} completed · {item.completionRate30}% · current streak {item.currentStreak} · best 90-day streak {item.bestStreak90}</Text></View>) : <Text style={styles.eventTime}>Create a routine to see consistency insights.</Text>) : null}
                   </View>
                   {routines.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>Build a steady rhythm</Text><Text style={styles.emptyCopy}>Create daily, weekly or monthly routines to track recurring habits.</Text></View> : routines.map(routine => <View key={routine._id} style={styles.reminderRow}><View style={styles.reminderDetails}><Text style={[styles.eventName, !routine.isActive && styles.reminderDone]}>{routine.title}</Text><Text style={styles.eventTime}>{routine.frequency.toUpperCase()} · {routine.timeOfDay || "TIME NOT SET"}{routine.frequency === "weekly" ? " · " + (routine.daysOfWeek || []).map(day => ["SUN","MON","TUE","WED","THU","FRI","SAT"][day]).join(", ") : routine.frequency === "monthly" ? " · DAY " + routine.dayOfMonth : ""}</Text><Text style={styles.reminderStatus}>{routine.isActive ? "ACTIVE" : "PAUSED"}{routine.lastCompletedAt ? " · LAST DONE " + new Date(routine.lastCompletedAt).toLocaleDateString() : ""}</Text><Pressable onPress={() => showRoutineHistory(routine._id)} style={styles.reminderAction}><Text style={styles.reminderDismissText}>{routineHistoryId === routine._id ? "Hide history" : "History"}</Text></Pressable>{routineHistoryId === routine._id && routineHistory[routine._id] ? <View style={{ marginTop: 8 }}><Text style={styles.reminderStatus}>{routineHistory[routine._id].summary.completed} COMPLETED · {routineHistory[routine._id].summary.pending} OPEN · {routineHistory[routine._id].summary.total} TOTAL</Text>{routineHistory[routine._id].entries.length ? routineHistory[routine._id].entries.map(entry => <Text key={entry._id} style={styles.eventTime}>{entry.routineOccurrenceKey} · {entry.status.toUpperCase()}{entry.completedAt ? " · " + new Date(entry.completedAt).toLocaleDateString() : ""}</Text>) : <Text style={styles.eventTime}>No generated tasks yet.</Text>}</View> : null}</View><View style={styles.reminderActions}>{routine.isActive ? <Pressable onPress={() => completeRoutine(routine._id)} style={styles.reminderAction}><Text style={styles.reminderActionText}>Done</Text></Pressable> : null}<Pressable onPress={() => toggleRoutine(routine)} style={styles.reminderAction}><Text style={styles.reminderDismissText}>{routine.isActive ? "Pause" : "Resume"}</Text></Pressable></View></View>)}
                   {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
