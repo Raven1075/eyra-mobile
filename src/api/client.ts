@@ -161,6 +161,18 @@ export type PersonalNote = {
   updatedAt?: string;
 };
 
+export type PersonalProject = {
+  _id: string;
+  title: string;
+  description?: string;
+  status: "active" | "on_hold" | "completed" | "archived";
+  color?: string;
+  startAt?: string;
+  dueAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
 export const personalApi = {
   getPersonalWorkspace: async (accessToken: string) => {
     const result = await authenticatedRequest<WorkspaceList>("/api/v1/workspaces", accessToken);
@@ -168,6 +180,14 @@ export const personalApi = {
     if (!workspace) throw new Error("Your Personal workspace could not be found.");
     return workspace;
   },
+  listProjects: (accessToken: string, workspaceId: string, status?: PersonalProject["status"]) =>
+    authenticatedRequest<{ projects: PersonalProject[] }>(`/api/v1/personal/projects${status ? `?status=${status}` : ""}`, accessToken, workspaceId),
+  createProject: (accessToken: string, workspaceId: string, project: { title: string; description?: string; startAt?: string; dueAt?: string }) =>
+    authenticatedRequest<{ project: PersonalProject }>("/api/v1/personal/projects", accessToken, workspaceId, { method: "POST", body: JSON.stringify(project) }),
+  updateProject: (accessToken: string, workspaceId: string, projectId: string, update: Partial<Pick<PersonalProject, "title" | "description" | "status" | "startAt" | "dueAt">>) =>
+    authenticatedRequest<{ project: PersonalProject }>(`/api/v1/personal/projects/${projectId}`, accessToken, workspaceId, { method: "PATCH", body: JSON.stringify(update) }),
+  archiveProject: (accessToken: string, workspaceId: string, projectId: string) =>
+    authenticatedRequest<{ project: PersonalProject; message: string }>(`/api/v1/personal/projects/${projectId}`, accessToken, workspaceId, { method: "DELETE" }),
   listTasks: (accessToken: string, workspaceId: string) =>
     authenticatedRequest<{ tasks: PersonalTask[] }>("/api/v1/personal/tasks?limit=100", accessToken, workspaceId),
   createTask: (accessToken: string, workspaceId: string, title: string) =>
