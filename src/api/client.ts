@@ -239,7 +239,7 @@ export const personalApi = {
   updateRoutine: (accessToken: string, workspaceId: string, routineId: string, update: Partial<Pick<PersonalRoutine, "title" | "description" | "frequency" | "daysOfWeek" | "dayOfMonth" | "timeOfDay" | "timezone" | "startsAt" | "endsAt" | "isActive">>) =>
     authenticatedRequest<{ routine: PersonalRoutine }>(`/api/v1/personal/routines/${routineId}`, accessToken, workspaceId, { method: "PATCH", body: JSON.stringify(update) }),
   completeRoutine: (accessToken: string, workspaceId: string, routineId: string) =>
-    authenticatedRequest<{ routine: PersonalRoutine; task: PersonalTask; message: string }>(`/api/v1/personal/routines/${routineId}/complete`, accessToken, workspaceId, { method: "POST", body: JSON.stringify({}) }),
+    authenticatedRequest<{ routine: PersonalRoutine; task: PersonalRoutineHistoryEntry; message: string }>(`/api/v1/personal/routines/${routineId}/complete`, accessToken, workspaceId, { method: "POST", body: JSON.stringify({}) }),
   getRoutineHistory: (accessToken: string, workspaceId: string, routineId: string) =>
     authenticatedRequest<{ entries: PersonalRoutineHistoryEntry[]; summary: { total: number; completed: number; pending: number } }>(`/api/v1/personal/routines/${routineId}/history`, accessToken, workspaceId),
   listNotes: (accessToken: string, workspaceId: string, archived = false) =>
