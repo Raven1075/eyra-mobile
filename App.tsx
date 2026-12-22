@@ -14,11 +14,11 @@ import {
   View
 } from "react-native";
 import { StatusBar as ExpoStatusBar } from "expo-status-bar";
-import { authApi, personalApi, type AuthUser, type PersonalTask, type PersonalEvent, type PersonalReminder, type PersonalNote } from "./src/api/client";
+import { authApi, personalApi, type AuthUser, type PersonalTask, type PersonalEvent, type PersonalReminder, type PersonalNote, type PersonalProject } from "./src/api/client";
 import { clearSession, readSession, saveSession } from "./src/auth/session";
 
 type Screen = "login" | "register" | "forgot" | "reset" | "verify" | "home";
-type HomeTab = "Home" | "Planner" | "Tasks" | "Notes" | "AI" | "Workspace";
+type HomeTab = "Home" | "Planner" | "Tasks" | "Projects" | "Notes" | "AI" | "Workspace";
 
 const C = {
   bg: "#0C0F12",
@@ -63,6 +63,12 @@ export default function App() {
   const [noteContent, setNoteContent] = useState("");
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [showArchivedNotes, setShowArchivedNotes] = useState(false);
+  const [projects, setProjects] = useState<PersonalProject[]>([]);
+  const [projectTitle, setProjectTitle] = useState("");
+  const [projectDescription, setProjectDescription] = useState("");
+  const [projectDueDate, setProjectDueDate] = useState("");
+  const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
+  const [showArchivedProjects, setShowArchivedProjects] = useState(false);
 
   function message(text: string, isError = false) {
     setNotice(isError ? "" : text);
@@ -74,6 +80,8 @@ export default function App() {
     setWorkspaceId(workspace.id);
     const result = await personalApi.listTasks(token, workspace.id);
     setTasks(result.tasks);
+    const projectResult = await personalApi.listProjects(token, workspace.id);
+    setProjects(projectResult.projects.filter(project => project.status !== "archived"));
     const eventResult = await personalApi.listEvents(token, workspace.id);
     setEvents(eventResult.events);
     const reminderResult = await personalApi.listReminders(token, workspace.id);
@@ -263,6 +271,48 @@ export default function App() {
       setReminders(current => current.map(item => item._id === reminderId ? result.reminder : item));
     });
   }
+  async function saveProject() {
+    const title = projectTitle.trim();
+    if (!title || !accessToken || !workspaceId) return;
+    await run(async () => {
+      const dueAt = projectDueDate.trim() ? new Date(projectDueDate.trim() + "T23:59:00").toISOString() : undefined;
+      if (projectDueDate.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(projectDueDate.trim())) throw new Error("Use YYYY-MM-DD for the project deadline.");
+      if (editingProjectId) {
+        const result = await personalApi.updateProject(accessToken, workspaceId, editingProjectId, { title, description: projectDescription, dueAt });
+        setProjects(current => current.map(project => project._id === editingProjectId ? result.project : project));
+      } else {
+        const result = await personalApi.createProject(accessToken, workspaceId, { title, description: projectDescription, ...(dueAt ? { dueAt } : {}) });
+        setProjects(current => [result.project, ...current]);
+      }
+      setProjectTitle(""); setProjectDescription(""); setProjectDueDate(""); setEditingProjectId(null);
+    });
+  }
+
+  function editProject(project: PersonalProject) { setEditingProjectId(project._id); setProjectTitle(project.title); setProjectDescription(project.description ?? ""); setProjectDueDate(project.dueAt ? project.dueAt.slice(0, 10) : ""); setShowArchivedProjects(false); }
+
+  async function changeProjectStatus(projectId: string, status: PersonalProject["status"]) {
+    if (!accessToken || !workspaceId) return;
+    await run(async () => {
+      const result = await personalApi.updateProject(accessToken, workspaceId, projectId, { status });
+      setProjects(current => status === "archived" ? current.filter(project => project._id !== projectId) : current.map(project => project._id === projectId ? result.project : project));
+    });
+  }
+
+  async function loadArchivedProjects() {
+    if (!accessToken || !workspaceId) return;
+    await run(async () => { const result = await personalApi.listProjects(accessToken, workspaceId, "archived"); setProjects(result.projects); setShowArchivedProjects(true); });
+  }
+
+  async function loadActiveProjects() {
+    if (!accessToken || !workspaceId) return;
+    await run(async () => { const result = await personalApi.listProjects(accessToken, workspaceId); setProjects(result.projects.filter(project => project.status !== "archived")); setShowArchivedProjects(false); });
+  }
+
+  async function archiveProject(projectId: string) {
+    if (!accessToken || !workspaceId) return;
+    await run(async () => { await personalApi.archiveProject(accessToken, workspaceId, projectId); setProjects(current => current.filter(project => project._id !== projectId)); if (editingProjectId === projectId) { setEditingProjectId(null); setProjectTitle(""); setProjectDescription(""); setProjectDueDate(""); } });
+  }
+
   async function saveNote() {
     const title = noteTitle.trim();
     if (!title || !accessToken || !workspaceId) return;
@@ -323,6 +373,7 @@ export default function App() {
       setReminders([]);
       setReminderTitle("");
       setNotes([]);
+      setProjects([]); setProjectTitle(""); setProjectDescription(""); setProjectDueDate(""); setEditingProjectId(null); setShowArchivedProjects(false);
       setNoteTitle(""); setNoteContent(""); setEditingNoteId(null); setShowArchivedNotes(false);
       setScreen("login");
       message("You have signed out.");
@@ -501,6 +552,24 @@ export default function App() {
                   <Text style={styles.tabCopy}>Bring your priorities together and keep track of progress.</Text>
                   <View style={styles.taskComposer}><TextInput value={taskTitle} onChangeText={setTaskTitle} placeholder="Add a task" placeholderTextColor="#68737C" style={styles.taskInput} returnKeyType="done" onSubmitEditing={addTask} editable={!busy} /><Pressable onPress={addTask} disabled={busy || !taskTitle.trim()} style={[styles.taskAdd, (!taskTitle.trim() || busy) && { opacity: 0.45 }]}><Text style={styles.taskAddText}>＋</Text></Pressable></View>{tasks.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>A clean slate</Text><Text style={styles.emptyCopy}>Add a task above. Your tasks sync to your Personal workspace.</Text></View> : tasks.map(task => <View key={task._id} style={styles.taskRow}><Pressable onPress={() => toggleTask(task)} style={[styles.taskCheck, task.status === "completed" && styles.taskCheckDone]}><Text style={styles.taskCheckText}>{task.status === "completed" ? "✓" : ""}</Text></Pressable><Pressable onPress={() => toggleTask(task)} style={styles.taskBody}><Text style={[styles.taskName, task.status === "completed" && styles.taskNameDone]}>{task.title}</Text><Text style={styles.taskStatus}>{task.status === "completed" ? "COMPLETED" : task.status === "in_progress" ? "IN PROGRESS" : "TO DO"}</Text></Pressable><Pressable onPress={() => removeTask(task._id)} hitSlop={10} style={styles.taskDelete}><Text style={styles.taskDeleteText}>×</Text></Pressable></View>) }{error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}{notice ? <Text style={styles.notice}>{notice}</Text> : null}
                 </View>
+              ) : homeTab === "Projects" ? (
+                <View style={styles.tabPanel}>
+                  <Text style={styles.eyebrow}>BUILD WITH DIRECTION</Text>
+                  <Text style={styles.tabTitle}>Projects</Text>
+                  <Text style={styles.tabCopy}>Give your goals a home. Track progress, deadlines and what matters next.</Text>
+                  <View style={styles.projectComposer}>
+                    <TextInput value={projectTitle} onChangeText={setProjectTitle} placeholder="Project name" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} />
+                    <TextInput value={projectDescription} onChangeText={setProjectDescription} placeholder="What are you working towards?" placeholderTextColor="#68737C" style={styles.projectDescriptionInput} multiline textAlignVertical="top" editable={!busy} />
+                    <Text style={styles.formLabel}>DEADLINE · OPTIONAL · YYYY-MM-DD</Text>
+                    <TextInput value={projectDueDate} onChangeText={setProjectDueDate} placeholder="2027-01-31" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} />
+                    <Pressable onPress={saveProject} disabled={busy || !projectTitle.trim()} style={[styles.eventButton, (busy || !projectTitle.trim()) && { opacity: 0.45 }]}><Text style={styles.eventButtonText}>{editingProjectId ? "Save project" : "Create project"}</Text></Pressable>
+                    {editingProjectId ? <Pressable onPress={() => { setEditingProjectId(null); setProjectTitle(""); setProjectDescription(""); setProjectDueDate(""); }} style={styles.noteCancel}><Text style={styles.reminderDismissText}>Cancel editing</Text></Pressable> : null}
+                  </View>
+                  <View style={styles.noteToolbar}><Text style={styles.sectionTitle}>{showArchivedProjects ? "Archived projects" : "Your projects"}</Text><Pressable onPress={showArchivedProjects ? loadActiveProjects : loadArchivedProjects}><Text style={styles.noteToggle}>{showArchivedProjects ? "View active" : "View archived"}</Text></Pressable></View>
+                  {projects.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>No projects here</Text><Text style={styles.emptyCopy}>Create a project to organise a larger goal or piece of work.</Text></View> : projects.map(project => <View key={project._id} style={styles.projectCard}><Pressable onPress={() => editProject(project)}><View style={styles.noteHeading}><Text style={styles.noteTitle}>{project.title}</Text><Text style={[styles.projectStatus, project.status === "completed" && styles.projectStatusComplete]}>{project.status.replace("_", " ").toUpperCase()}</Text></View>{project.description ? <Text style={styles.notePreview} numberOfLines={3}>{project.description}</Text> : null}{project.dueAt ? <Text style={styles.projectDeadline}>DUE · {new Date(project.dueAt).toLocaleDateString()}</Text> : null}</Pressable><View style={styles.noteActions}>{showArchivedProjects ? <Pressable onPress={() => changeProjectStatus(project._id, "active")} style={styles.reminderAction}><Text style={styles.reminderActionText}>Restore</Text></Pressable> : <><Pressable onPress={() => changeProjectStatus(project._id, project.status === "on_hold" ? "active" : "on_hold")} style={styles.reminderAction}><Text style={styles.reminderActionText}>{project.status === "on_hold" ? "Resume" : "Put on hold"}</Text></Pressable><Pressable onPress={() => changeProjectStatus(project._id, project.status === "completed" ? "active" : "completed")} style={styles.reminderAction}><Text style={styles.reminderActionText}>{project.status === "completed" ? "Reopen" : "Complete"}</Text></Pressable><Pressable onPress={() => archiveProject(project._id)} style={styles.reminderAction}><Text style={styles.reminderDismissText}>Archive</Text></Pressable></>} </View></View>)}
+                  {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+                  {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+                </View>
               ) : homeTab === "Notes" ? (
                 <View style={styles.tabPanel}>
                   <Text style={styles.eyebrow}>THINK IT THROUGH</Text>
@@ -537,7 +606,7 @@ export default function App() {
               )}
 
               <View style={styles.bottomNav}>
-                {(["Home", "Planner", "Tasks", "Notes", "AI", "Workspace"] as HomeTab[]).map(tab => (
+                {(["Home", "Planner", "Tasks", "Projects", "Notes", "AI", "Workspace"] as HomeTab[]).map(tab => (
                   <Pressable key={tab} onPress={() => setHomeTab(tab)} style={styles.navItem}>
                     <View style={[styles.navIndicator, homeTab === tab && styles.navIndicatorActive]} />
                     <Text style={[styles.navLabel, homeTab === tab && styles.navLabelActive]}>{tab}</Text>
@@ -680,6 +749,12 @@ const styles = StyleSheet.create({
   reminderActionText: { color: C.cyan, fontSize: 10, fontWeight: "700" },
   reminderDismissText: { color: C.muted, fontSize: 10, fontWeight: "600" },
   reminderFootnote: { color: C.muted, fontSize: 10, lineHeight: 16, marginTop: 6, marginBottom: 14 },
+  projectComposer: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 14, marginBottom: 22 },
+  projectDescriptionInput: { minHeight: 76, color: C.text, fontSize: 12, lineHeight: 18, backgroundColor: C.surface2, borderRadius: 9, padding: 12, marginBottom: 10 },
+  projectCard: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 13, marginBottom: 10 },
+  projectStatus: { color: C.cyan, fontSize: 8, fontWeight: "700", letterSpacing: 1 },
+  projectStatusComplete: { color: C.success },
+  projectDeadline: { color: C.silver, fontSize: 9, fontWeight: "600", letterSpacing: 0.7, marginTop: 10 },
   noteComposer: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 14, marginBottom: 22 },
   noteContentInput: { minHeight: 110, color: C.text, fontSize: 13, lineHeight: 20, backgroundColor: C.surface2, borderRadius: 9, padding: 12, marginBottom: 10 },
   noteCancel: { alignSelf: "center", padding: 10 },
