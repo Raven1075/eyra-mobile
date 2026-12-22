@@ -275,8 +275,9 @@ export default function App() {
     const title = projectTitle.trim();
     if (!title || !accessToken || !workspaceId) return;
     await run(async () => {
-      const dueAt = projectDueDate.trim() ? new Date(projectDueDate.trim() + "T23:59:00").toISOString() : undefined;
       if (projectDueDate.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(projectDueDate.trim())) throw new Error("Use YYYY-MM-DD for the project deadline.");
+      const dueAt = projectDueDate.trim() ? new Date(projectDueDate.trim() + "T23:59:00").toISOString() : undefined;
+      if (dueAt && Number.isNaN(new Date(dueAt).getTime())) throw new Error("Enter a valid project deadline.");
       if (editingProjectId) {
         const result = await personalApi.updateProject(accessToken, workspaceId, editingProjectId, { title, description: projectDescription, dueAt });
         setProjects(current => current.map(project => project._id === editingProjectId ? result.project : project));
