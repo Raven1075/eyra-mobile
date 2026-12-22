@@ -49,6 +49,7 @@ export default function App() {
   const [workspaceId, setWorkspaceId] = useState("");
   const [tasks, setTasks] = useState<PersonalTask[]>([]);
   const [taskTitle, setTaskTitle] = useState("");
+  const [selectedTaskProjectId, setSelectedTaskProjectId] = useState<string | null>(null);
   const [events, setEvents] = useState<PersonalEvent[]>([]);
   const [eventTitle, setEventTitle] = useState("");
   const [eventDate, setEventDate] = useState(new Date().toISOString().slice(0, 10));
@@ -207,7 +208,7 @@ export default function App() {
     const title = taskTitle.trim();
     if (!title || !accessToken || !workspaceId) return;
     await run(async () => {
-      const result = await personalApi.createTask(accessToken, workspaceId, title);
+      const result = await personalApi.createTask(accessToken, workspaceId, title, selectedTaskProjectId);
       setTasks(current => [result.task, ...current]);
       setTaskTitle("");
     });
@@ -217,7 +218,7 @@ export default function App() {
     if (!accessToken || !workspaceId) return;
     await run(async () => {
       const status = task.status === "completed" ? "todo" : "completed";
-      const result = await personalApi.updateTask(accessToken, workspaceId, task._id, status);
+      const result = await personalApi.updateTask(accessToken, workspaceId, task._id, { status });
       setTasks(current => current.map(item => item._id === task._id ? result.task : item));
     });
   }
