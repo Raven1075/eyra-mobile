@@ -14,11 +14,11 @@ import {
   View
 } from "react-native";
 import { StatusBar as ExpoStatusBar } from "expo-status-bar";
-import { authApi, personalApi, type AuthUser, type PersonalTask, type PersonalEvent, type PersonalReminder } from "./src/api/client";
+import { authApi, personalApi, type AuthUser, type PersonalTask, type PersonalEvent, type PersonalReminder, type PersonalNote } from "./src/api/client";
 import { clearSession, readSession, saveSession } from "./src/auth/session";
 
 type Screen = "login" | "register" | "forgot" | "reset" | "verify" | "home";
-type HomeTab = "Home" | "Planner" | "Tasks" | "AI" | "Workspace";
+type HomeTab = "Home" | "Planner" | "Tasks" | "Notes" | "AI" | "Workspace";
 
 const C = {
   bg: "#0C0F12",
@@ -58,6 +58,11 @@ export default function App() {
   const [reminderTitle, setReminderTitle] = useState("");
   const [reminderDate, setReminderDate] = useState(new Date().toISOString().slice(0, 10));
   const [reminderTime, setReminderTime] = useState("12:00");
+  const [notes, setNotes] = useState<PersonalNote[]>([]);
+  const [noteTitle, setNoteTitle] = useState("");
+  const [noteContent, setNoteContent] = useState("");
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [showArchivedNotes, setShowArchivedNotes] = useState(false);
 
   function message(text: string, isError = false) {
     setNotice(isError ? "" : text);
@@ -73,6 +78,8 @@ export default function App() {
     setEvents(eventResult.events);
     const reminderResult = await personalApi.listReminders(token, workspace.id);
     setReminders(reminderResult.reminders);
+    const noteResult = await personalApi.listNotes(token, workspace.id);
+    setNotes(noteResult.notes);
   }
 
   useEffect(() => {
@@ -256,6 +263,45 @@ export default function App() {
       setReminders(current => current.map(item => item._id === reminderId ? result.reminder : item));
     });
   }
+  async function saveNote() {
+    const title = noteTitle.trim();
+    if (!title || !accessToken || !workspaceId) return;
+    await run(async () => {
+      if (editingNoteId) {
+        const result = await personalApi.updateNote(accessToken, workspaceId, editingNoteId, { title, content: noteContent });
+        setNotes(current => current.map(note => note._id === editingNoteId ? result.note : note).sort((a, b) => Number(Boolean(b.pinnedAt)) - Number(Boolean(a.pinnedAt))));
+      } else {
+        const result = await personalApi.createNote(accessToken, workspaceId, { title, content: noteContent });
+        setNotes(current => [result.note, ...current]);
+      }
+      setNoteTitle(""); setNoteContent(""); setEditingNoteId(null);
+    });
+  }
+
+  function editNote(note: PersonalNote) { setEditingNoteId(note._id); setNoteTitle(note.title); setNoteContent(note.content ?? ""); setShowArchivedNotes(false); }
+
+  async function updateNoteFlag(noteId: string, update: { pinned?: boolean; archived?: boolean }) {
+    if (!accessToken || !workspaceId) return;
+    await run(async () => {
+      const result = await personalApi.updateNote(accessToken, workspaceId, noteId, update);
+      setNotes(current => current.map(note => note._id === noteId ? result.note : note));
+    });
+  }
+
+  async function loadArchivedNotes() {
+    if (!accessToken || !workspaceId) return;
+    await run(async () => { const result = await personalApi.listNotes(accessToken, workspaceId, true); setNotes(result.notes); setShowArchivedNotes(true); });
+  }
+
+  async function loadActiveNotes() {
+    if (!accessToken || !workspaceId) return;
+    await run(async () => { const result = await personalApi.listNotes(accessToken, workspaceId); setNotes(result.notes); setShowArchivedNotes(false); });
+  }
+
+  async function deleteNote(noteId: string) {
+    if (!accessToken || !workspaceId) return;
+    await run(async () => { await personalApi.deleteNote(accessToken, workspaceId, noteId); setNotes(current => current.filter(note => note._id !== noteId)); if (editingNoteId === noteId) { setEditingNoteId(null); setNoteTitle(""); setNoteContent(""); } });
+  }
   async function signOut() {
     await run(async () => {
       const session = await readSession();
@@ -276,6 +322,8 @@ export default function App() {
       setEventTitle("");
       setReminders([]);
       setReminderTitle("");
+      setNotes([]);
+      setNoteTitle(""); setNoteContent(""); setEditingNoteId(null); setShowArchivedNotes(false);
       setScreen("login");
       message("You have signed out.");
     });
@@ -453,6 +501,22 @@ export default function App() {
                   <Text style={styles.tabCopy}>Bring your priorities together and keep track of progress.</Text>
                   <View style={styles.taskComposer}><TextInput value={taskTitle} onChangeText={setTaskTitle} placeholder="Add a task" placeholderTextColor="#68737C" style={styles.taskInput} returnKeyType="done" onSubmitEditing={addTask} editable={!busy} /><Pressable onPress={addTask} disabled={busy || !taskTitle.trim()} style={[styles.taskAdd, (!taskTitle.trim() || busy) && { opacity: 0.45 }]}><Text style={styles.taskAddText}>＋</Text></Pressable></View>{tasks.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>A clean slate</Text><Text style={styles.emptyCopy}>Add a task above. Your tasks sync to your Personal workspace.</Text></View> : tasks.map(task => <View key={task._id} style={styles.taskRow}><Pressable onPress={() => toggleTask(task)} style={[styles.taskCheck, task.status === "completed" && styles.taskCheckDone]}><Text style={styles.taskCheckText}>{task.status === "completed" ? "✓" : ""}</Text></Pressable><Pressable onPress={() => toggleTask(task)} style={styles.taskBody}><Text style={[styles.taskName, task.status === "completed" && styles.taskNameDone]}>{task.title}</Text><Text style={styles.taskStatus}>{task.status === "completed" ? "COMPLETED" : task.status === "in_progress" ? "IN PROGRESS" : "TO DO"}</Text></Pressable><Pressable onPress={() => removeTask(task._id)} hitSlop={10} style={styles.taskDelete}><Text style={styles.taskDeleteText}>×</Text></Pressable></View>) }{error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}{notice ? <Text style={styles.notice}>{notice}</Text> : null}
                 </View>
+              ) : homeTab === "Notes" ? (
+                <View style={styles.tabPanel}>
+                  <Text style={styles.eyebrow}>THINK IT THROUGH</Text>
+                  <Text style={styles.tabTitle}>Notes</Text>
+                  <Text style={styles.tabCopy}>Capture ideas, keep important details close and organise your thinking.</Text>
+                  <View style={styles.noteComposer}>
+                    <TextInput value={noteTitle} onChangeText={setNoteTitle} placeholder="Note title" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} />
+                    <TextInput value={noteContent} onChangeText={setNoteContent} placeholder="Write your note..." placeholderTextColor="#68737C" style={styles.noteContentInput} multiline textAlignVertical="top" editable={!busy} />
+                    <Pressable onPress={saveNote} disabled={busy || !noteTitle.trim()} style={[styles.eventButton, (busy || !noteTitle.trim()) && { opacity: 0.45 }]}><Text style={styles.eventButtonText}>{editingNoteId ? "Save changes" : "Save note"}</Text></Pressable>
+                    {editingNoteId ? <Pressable onPress={() => { setEditingNoteId(null); setNoteTitle(""); setNoteContent(""); }} style={styles.noteCancel}><Text style={styles.reminderDismissText}>Cancel editing</Text></Pressable> : null}
+                  </View>
+                  <View style={styles.noteToolbar}><Text style={styles.sectionTitle}>{showArchivedNotes ? "Archived notes" : "Your notes"}</Text><Pressable onPress={showArchivedNotes ? loadActiveNotes : loadArchivedNotes}><Text style={styles.noteToggle}>{showArchivedNotes ? "View active" : "View archived"}</Text></Pressable></View>
+                  {notes.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>No notes here</Text><Text style={styles.emptyCopy}>Saved notes will appear here.</Text></View> : notes.map(note => <View key={note._id} style={styles.noteCard}><Pressable onPress={() => editNote(note)}><View style={styles.noteHeading}><Text style={styles.noteTitle}>{note.title}</Text>{note.pinnedAt ? <Text style={styles.notePinned}>PINNED</Text> : null}</View>{note.content ? <Text style={styles.notePreview} numberOfLines={4}>{note.content}</Text> : <Text style={styles.notePreview}>No content</Text>}</Pressable><View style={styles.noteActions}>{showArchivedNotes ? <Pressable onPress={() => updateNoteFlag(note._id, { archived: false })} style={styles.reminderAction}><Text style={styles.reminderActionText}>Restore</Text></Pressable> : <><Pressable onPress={() => updateNoteFlag(note._id, { pinned: !note.pinnedAt })} style={styles.reminderAction}><Text style={styles.reminderActionText}>{note.pinnedAt ? "Unpin" : "Pin"}</Text></Pressable><Pressable onPress={() => updateNoteFlag(note._id, { archived: true })} style={styles.reminderAction}><Text style={styles.reminderDismissText}>Archive</Text></Pressable></>}<Pressable onPress={() => deleteNote(note._id)} style={styles.reminderAction}><Text style={styles.reminderDismissText}>Delete</Text></Pressable></View></View>)}
+                  {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+                  {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+                </View>
               ) : homeTab === "AI" ? (
                 <View style={styles.tabPanel}>
                   <Text style={styles.eyebrow}>YOUR INTELLIGENCE LAYER</Text>
@@ -473,7 +537,7 @@ export default function App() {
               )}
 
               <View style={styles.bottomNav}>
-                {(["Home", "Planner", "Tasks", "AI", "Workspace"] as HomeTab[]).map(tab => (
+                {(["Home", "Planner", "Tasks", "Notes", "AI", "Workspace"] as HomeTab[]).map(tab => (
                   <Pressable key={tab} onPress={() => setHomeTab(tab)} style={styles.navItem}>
                     <View style={[styles.navIndicator, homeTab === tab && styles.navIndicatorActive]} />
                     <Text style={[styles.navLabel, homeTab === tab && styles.navLabelActive]}>{tab}</Text>
@@ -616,6 +680,17 @@ const styles = StyleSheet.create({
   reminderActionText: { color: C.cyan, fontSize: 10, fontWeight: "700" },
   reminderDismissText: { color: C.muted, fontSize: 10, fontWeight: "600" },
   reminderFootnote: { color: C.muted, fontSize: 10, lineHeight: 16, marginTop: 6, marginBottom: 14 },
+  noteComposer: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 14, marginBottom: 22 },
+  noteContentInput: { minHeight: 110, color: C.text, fontSize: 13, lineHeight: 20, backgroundColor: C.surface2, borderRadius: 9, padding: 12, marginBottom: 10 },
+  noteCancel: { alignSelf: "center", padding: 10 },
+  noteToolbar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
+  noteToggle: { color: C.cyan, fontSize: 10, fontWeight: "600" },
+  noteCard: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 13, marginBottom: 10 },
+  noteHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  noteTitle: { color: C.text, fontSize: 13, fontWeight: "600", flex: 1 },
+  notePinned: { color: C.cyan, fontSize: 8, fontWeight: "700", letterSpacing: 1 },
+  notePreview: { color: C.muted, fontSize: 11, lineHeight: 17, marginTop: 8 },
+  noteActions: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 12 }
   eventComposer: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 14, marginBottom: 24 },
   eventInput: { color: C.text, fontSize: 13, backgroundColor: C.surface2, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 11, marginBottom: 10 },
   formLabel: { color: C.silver, fontSize: 8, letterSpacing: 1.1, fontWeight: "700", marginBottom: 7 },
