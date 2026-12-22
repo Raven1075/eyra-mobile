@@ -14,7 +14,7 @@ import {
   View
 } from "react-native";
 import { StatusBar as ExpoStatusBar } from "expo-status-bar";
-import { authApi, type AuthUser } from "./src/api/client";
+import { authApi, personalApi, type AuthUser, type PersonalTask } from "./src/api/client";
 import { clearSession, readSession, saveSession } from "./src/auth/session";
 
 type Screen = "login" | "register" | "forgot" | "reset" | "verify" | "home";
@@ -45,17 +45,31 @@ export default function App() {
   const [error, setError] = useState("");
   const [user, setUser] = useState<AuthUser | null>(null);
   const [homeTab, setHomeTab] = useState<HomeTab>("Home");
+  const [accessToken, setAccessToken] = useState("");
+  const [workspaceId, setWorkspaceId] = useState("");
+  const [tasks, setTasks] = useState<PersonalTask[]>([]);
+  const [taskTitle, setTaskTitle] = useState("");
 
   function message(text: string, isError = false) {
     setNotice(isError ? "" : text);
     setError(isError ? text : "");
   }
 
+  async function loadPersonalTasks(token: string) {
+    const workspace = await personalApi.getPersonalWorkspace(token);
+    setWorkspaceId(workspace.id);
+    const result = await personalApi.listTasks(token, workspace.id);
+    setTasks(result.tasks);
+  }
+
   useEffect(() => {
-    readSession().then(session => {
+    readSession().then(async session => {
       if (session) {
         setUser(session.user);
+        setAccessToken(session.accessToken);
         setScreen("home");
+        try { await loadPersonalTasks(session.accessToken); }
+        catch (e) { message(e instanceof Error ? e.message : "Could not load tasks.", true); }
       }
     }).catch(() => undefined);
   }, []);
@@ -118,8 +132,11 @@ export default function App() {
       const result = await authApi.login(email.trim().toLowerCase(), password);
       await saveSession(result.accessToken, result.refreshToken, result.user);
       setUser(result.user);
+      setAccessToken(result.accessToken);
       setPassword("");
       setScreen("home");
+      try { await loadPersonalTasks(result.accessToken); }
+      catch (e) { message(e instanceof Error ? e.message : "Could not load tasks.", true); }
     });
   }
 
