@@ -14,7 +14,7 @@ import {
   View
 } from "react-native";
 import { StatusBar as ExpoStatusBar } from "expo-status-bar";
-import { authApi, personalApi, type AuthUser, type PersonalTask, type PersonalEvent, type PersonalReminder, type PersonalNote, type PersonalProject } from "./src/api/client";
+import { authApi, personalApi, type AuthUser, type PersonalTask, type PersonalEvent, type PersonalReminder, type PersonalNote, type PersonalProject, type PersonalRoutine } from "./src/api/client";
 import { clearSession, readSession, saveSession } from "./src/auth/session";
 
 type Screen = "login" | "register" | "forgot" | "reset" | "verify" | "home";
@@ -64,6 +64,13 @@ export default function App() {
   const [eventStart, setEventStart] = useState("09:00");
   const [eventEnd, setEventEnd] = useState("10:00");
   const [reminders, setReminders] = useState<PersonalReminder[]>([]);
+  const [routines, setRoutines] = useState<PersonalRoutine[]>([]);
+  const [routineTitle, setRoutineTitle] = useState("");
+  const [routineFrequency, setRoutineFrequency] = useState<PersonalRoutine["frequency"]>("daily");
+  const [routineDays, setRoutineDays] = useState("1,3,5");
+  const [routineDayOfMonth, setRoutineDayOfMonth] = useState("1");
+  const [routineTime, setRoutineTime] = useState("08:00");
+  const [routineStartDate, setRoutineStartDate] = useState(new Date().toISOString().slice(0, 10));
   const [reminderTitle, setReminderTitle] = useState("");
   const [reminderDate, setReminderDate] = useState(new Date().toISOString().slice(0, 10));
   const [reminderTime, setReminderTime] = useState("12:00");
@@ -111,6 +118,8 @@ export default function App() {
     setEvents(eventResult.events);
     const reminderResult = await personalApi.listReminders(token, workspace.id);
     setReminders(reminderResult.reminders);
+    const routineResult = await personalApi.listRoutines(token, workspace.id);
+    setRoutines(routineResult.routines);
     const noteResult = await personalApi.listNotes(token, workspace.id);
     setNotes(noteResult.notes);
   }
@@ -314,6 +323,33 @@ export default function App() {
       setReminders(current => current.map(item => item._id === reminderId ? result.reminder : item));
     });
   }
+  async function saveRoutine() {
+    const title = routineTitle.trim();
+    if (!title || !accessToken || !workspaceId) return;
+    await run(async () => {
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(routineStartDate) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(routineTime)) throw new Error("Enter a valid routine date and time.");
+      const startsAt = new Date(routineStartDate + "T00:00:00");
+      if (Number.isNaN(startsAt.getTime())) throw new Error("Enter a valid start date.");
+      const daysOfWeek = routineFrequency === "weekly" ? [...new Set(routineDays.split(",").map(value => Number(value.trim())).filter(value => Number.isInteger(value) && value >= 0 && value <= 6))] : undefined;
+      if (routineFrequency === "weekly" && !daysOfWeek?.length) throw new Error("Enter weekdays as numbers 0–6, separated by commas (0 is Sunday).");
+      const dayOfMonth = routineFrequency === "monthly" ? Number(routineDayOfMonth) : undefined;
+      if (routineFrequency === "monthly" && (!Number.isInteger(dayOfMonth) || dayOfMonth! < 1 || dayOfMonth! > 31)) throw new Error("Enter a monthly day from 1 to 31.");
+      const result = await personalApi.createRoutine(accessToken, workspaceId, { title, frequency: routineFrequency, ...(daysOfWeek ? { daysOfWeek } : {}), ...(dayOfMonth ? { dayOfMonth } : {}), timeOfDay: routineTime, startsAt: startsAt.toISOString() });
+      setRoutines(current => [result.routine, ...current]);
+      setRoutineTitle("");
+    });
+  }
+
+  async function completeRoutine(routineId: string) {
+    if (!accessToken || !workspaceId) return;
+    await run(async () => { const result = await personalApi.completeRoutine(accessToken, workspaceId, routineId); setRoutines(current => current.map(item => item._id === routineId ? result.routine : item)); });
+  }
+
+  async function toggleRoutine(routine: PersonalRoutine) {
+    if (!accessToken || !workspaceId) return;
+    await run(async () => { const result = await personalApi.updateRoutine(accessToken, workspaceId, routine._id, { isActive: !routine.isActive }); setRoutines(current => current.map(item => item._id === routine._id ? result.routine : item)); });
+  }
+
   async function saveProject() {
     const title = projectTitle.trim();
     if (!title || !accessToken || !workspaceId) return;
@@ -415,6 +451,7 @@ export default function App() {
       setEvents([]);
       setEventTitle("");
       setReminders([]);
+      setRoutines([]); setRoutineTitle("");
       setReminderTitle("");
       setNotes([]);
       setProjects([]); setProjectTitle(""); setProjectDescription(""); setProjectDueDate(""); setEditingProjectId(null); setShowArchivedProjects(false);
@@ -586,6 +623,17 @@ export default function App() {
                   </View>
                   {reminders.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>No reminders yet</Text><Text style={styles.emptyCopy}>Create a reminder to keep an important moment in view.</Text></View> : reminders.map(reminder => <View key={reminder._id} style={styles.reminderRow}><View style={styles.reminderDetails}><Text style={[styles.eventName, reminder.status !== "scheduled" && styles.reminderDone]}>{reminder.title}</Text><Text style={styles.eventTime}>{new Date(reminder.remindAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</Text><Text style={styles.reminderStatus}>{reminder.status.toUpperCase()}</Text></View>{reminder.status === "scheduled" ? <View style={styles.reminderActions}><Pressable onPress={() => setReminderStatus(reminder._id, "completed")} style={styles.reminderAction}><Text style={styles.reminderActionText}>Done</Text></Pressable><Pressable onPress={() => setReminderStatus(reminder._id, "dismissed")} style={styles.reminderAction}><Text style={styles.reminderDismissText}>Dismiss</Text></Pressable></View> : null}</View>)}
                   <Text style={styles.reminderFootnote}>Reminders are saved in EYRA. Automatic push alerts are not enabled yet.</Text>
+                  <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Routines</Text><Text style={styles.sectionMeta}>{routines.filter(item => item.isActive).length} ACTIVE</Text></View>
+                  <View style={styles.eventComposer}>
+                    <TextInput value={routineTitle} onChangeText={setRoutineTitle} placeholder="Routine name" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} />
+                    <Text style={styles.formLabel}>FREQUENCY</Text>
+                    <View style={styles.projectPicker}>{(["daily","weekly","monthly"] as const).map(value => <Pressable key={value} onPress={() => setRoutineFrequency(value)} style={[styles.projectChip, routineFrequency === value && styles.projectChipActive]}><Text style={[styles.projectChipText, routineFrequency === value && styles.projectChipTextActive]}>{value.toUpperCase()}</Text></Pressable>)}</View>
+                    {routineFrequency === "weekly" ? <><Text style={styles.formLabel}>WEEKDAYS · 0 SUN, 1 MON … 6 SAT</Text><TextInput value={routineDays} onChangeText={setRoutineDays} placeholder="1,3,5" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} /></> : null}
+                    {routineFrequency === "monthly" ? <><Text style={styles.formLabel}>DAY OF MONTH · 1–31</Text><TextInput value={routineDayOfMonth} onChangeText={setRoutineDayOfMonth} keyboardType="number-pad" placeholder="1" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} /></> : null}
+                    <View style={styles.timeRow}><View style={styles.timeField}><Text style={styles.formLabel}>START DATE</Text><TextInput value={routineStartDate} onChangeText={setRoutineStartDate} placeholder="YYYY-MM-DD" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} /></View><View style={styles.timeField}><Text style={styles.formLabel}>TIME · 24H</Text><TextInput value={routineTime} onChangeText={setRoutineTime} placeholder="08:00" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} /></View></View>
+                    <Pressable onPress={saveRoutine} disabled={busy || !routineTitle.trim()} style={[styles.eventButton, (busy || !routineTitle.trim()) && { opacity: 0.45 }]}><Text style={styles.eventButtonText}>Create routine</Text></Pressable>
+                  </View>
+                  {routines.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>Build a steady rhythm</Text><Text style={styles.emptyCopy}>Create daily, weekly or monthly routines to track recurring habits.</Text></View> : routines.map(routine => <View key={routine._id} style={styles.reminderRow}><View style={styles.reminderDetails}><Text style={[styles.eventName, !routine.isActive && styles.reminderDone]}>{routine.title}</Text><Text style={styles.eventTime}>{routine.frequency.toUpperCase()} · {routine.timeOfDay || "TIME NOT SET"}{routine.frequency === "weekly" ? " · " + (routine.daysOfWeek || []).map(day => ["SUN","MON","TUE","WED","THU","FRI","SAT"][day]).join(", ") : routine.frequency === "monthly" ? " · DAY " + routine.dayOfMonth : ""}</Text><Text style={styles.reminderStatus}>{routine.isActive ? "ACTIVE" : "PAUSED"}{routine.lastCompletedAt ? " · LAST DONE " + new Date(routine.lastCompletedAt).toLocaleDateString() : ""}</Text></View><View style={styles.reminderActions}>{routine.isActive ? <Pressable onPress={() => completeRoutine(routine._id)} style={styles.reminderAction}><Text style={styles.reminderActionText}>Done</Text></Pressable> : null}<Pressable onPress={() => toggleRoutine(routine)} style={styles.reminderAction}><Text style={styles.reminderDismissText}>{routine.isActive ? "Pause" : "Resume"}</Text></Pressable></View></View>)}
                   {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
                   {notice ? <Text style={styles.notice}>{notice}</Text> : null}
                 </View>
