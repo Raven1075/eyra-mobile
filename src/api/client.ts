@@ -151,6 +151,16 @@ export type PersonalReminder = {
   status: "scheduled" | "completed" | "dismissed";
 };
 
+export type PersonalNote = {
+  _id: string;
+  title: string;
+  content?: string;
+  tags?: string[];
+  pinnedAt?: string | null;
+  archivedAt?: string | null;
+  updatedAt?: string;
+};
+
 export const personalApi = {
   getPersonalWorkspace: async (accessToken: string) => {
     const result = await authenticatedRequest<WorkspaceList>("/api/v1/workspaces", accessToken);
@@ -183,5 +193,13 @@ export const personalApi = {
   createReminder: (accessToken: string, workspaceId: string, reminder: { title: string; body?: string; remindAt: string }) =>
     authenticatedRequest<{ reminder: PersonalReminder }>("/api/v1/personal/reminders", accessToken, workspaceId, { method: "POST", body: JSON.stringify(reminder) }),
   updateReminder: (accessToken: string, workspaceId: string, reminderId: string, status: PersonalReminder["status"]) =>
-    authenticatedRequest<{ reminder: PersonalReminder }>(`/api/v1/personal/reminders/${reminderId}`, accessToken, workspaceId, { method: "PATCH", body: JSON.stringify({ status }) })
+    authenticatedRequest<{ reminder: PersonalReminder }>(`/api/v1/personal/reminders/${reminderId}`, accessToken, workspaceId, { method: "PATCH", body: JSON.stringify({ status }) }),
+  listNotes: (accessToken: string, workspaceId: string, archived = false) =>
+    authenticatedRequest<{ notes: PersonalNote[] }>(`/api/v1/personal/notes${archived ? "?archived=true" : ""}`, accessToken, workspaceId),
+  createNote: (accessToken: string, workspaceId: string, note: { title: string; content: string; tags?: string[] }) =>
+    authenticatedRequest<{ note: PersonalNote }>("/api/v1/personal/notes", accessToken, workspaceId, { method: "POST", body: JSON.stringify(note) }),
+  updateNote: (accessToken: string, workspaceId: string, noteId: string, update: Partial<Pick<PersonalNote, "title" | "content" | "tags">> & { pinned?: boolean; archived?: boolean }) =>
+    authenticatedRequest<{ note: PersonalNote }>(`/api/v1/personal/notes/${noteId}`, accessToken, workspaceId, { method: "PATCH", body: JSON.stringify(update) }),
+  deleteNote: (accessToken: string, workspaceId: string, noteId: string) =>
+    authenticatedRequest<{ message: string }>(`/api/v1/personal/notes/${noteId}`, accessToken, workspaceId, { method: "DELETE" })
 };
