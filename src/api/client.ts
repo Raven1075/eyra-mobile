@@ -103,6 +103,7 @@ export type PersonalTask = {
   status: "todo" | "in_progress" | "completed" | "cancelled";
   priority: "low" | "normal" | "high" | "urgent";
   dueAt?: string | null;
+  projectId?: string | null;
 };
 
 type WorkspaceList = {
@@ -190,15 +191,15 @@ export const personalApi = {
     authenticatedRequest<{ project: PersonalProject; message: string }>(`/api/v1/personal/projects/${projectId}`, accessToken, workspaceId, { method: "DELETE" }),
   listTasks: (accessToken: string, workspaceId: string) =>
     authenticatedRequest<{ tasks: PersonalTask[] }>("/api/v1/personal/tasks?limit=100", accessToken, workspaceId),
-  createTask: (accessToken: string, workspaceId: string, title: string) =>
+  createTask: (accessToken: string, workspaceId: string, title: string, projectId?: string | null) =>
     authenticatedRequest<{ task: PersonalTask }>("/api/v1/personal/tasks", accessToken, workspaceId, {
       method: "POST",
-      body: JSON.stringify({ title, priority: "normal" })
+      body: JSON.stringify({ title, priority: "normal", projectId: projectId || null })
     }),
-  updateTask: (accessToken: string, workspaceId: string, taskId: string, status: PersonalTask["status"]) =>
+  updateTask: (accessToken: string, workspaceId: string, taskId: string, update: { status?: PersonalTask["status"]; projectId?: string | null }) =>
     authenticatedRequest<{ task: PersonalTask }>(`/api/v1/personal/tasks/${taskId}`, accessToken, workspaceId, {
       method: "PATCH",
-      body: JSON.stringify({ status })
+      body: JSON.stringify(update)
     }),
   deleteTask: (accessToken: string, workspaceId: string, taskId: string) =>
     authenticatedRequest<{ message: string }>(`/api/v1/personal/tasks/${taskId}`, accessToken, workspaceId, { method: "DELETE" }),
