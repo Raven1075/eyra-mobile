@@ -133,6 +133,16 @@ async function authenticatedRequest<T>(
   return body as T;
 }
 
+export type PersonalEvent = {
+  _id: string;
+  title: string;
+  description?: string;
+  startsAt: string;
+  endsAt: string;
+  allDay?: boolean;
+  location?: string;
+};
+
 export const personalApi = {
   getPersonalWorkspace: async (accessToken: string) => {
     const result = await authenticatedRequest<WorkspaceList>("/api/v1/workspaces", accessToken);
@@ -153,7 +163,11 @@ export const personalApi = {
       body: JSON.stringify({ status })
     }),
   deleteTask: (accessToken: string, workspaceId: string, taskId: string) =>
-    authenticatedRequest<{ message: string }>(`/api/v1/personal/tasks/${taskId}`, accessToken, workspaceId, {
-      method: "DELETE"
-    })
+    authenticatedRequest<{ message: string }>(`/api/v1/personal/tasks/${taskId}`, accessToken, workspaceId, { method: "DELETE" }),
+  listEvents: (accessToken: string, workspaceId: string) =>
+    authenticatedRequest<{ events: PersonalEvent[] }>("/api/v1/personal/events", accessToken, workspaceId),
+  createEvent: (accessToken: string, workspaceId: string, event: { title: string; startsAt: string; endsAt: string; description?: string }) =>
+    authenticatedRequest<{ event: PersonalEvent }>("/api/v1/personal/events", accessToken, workspaceId, { method: "POST", body: JSON.stringify(event) }),
+  deleteEvent: (accessToken: string, workspaceId: string, eventId: string) =>
+    authenticatedRequest<{ message: string }>(`/api/v1/personal/events/${eventId}`, accessToken, workspaceId, { method: "DELETE" })
 };
