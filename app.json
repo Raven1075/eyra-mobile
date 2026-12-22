@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "EYRA",
+    "slug": "eyra",
+    "scheme": "eyra",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "co.eyra.mobile"
+    },
+    "android": {
+      "package": "co.eyra.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#0C0F12"
+      }
+    },
+    "plugins": [
+      "expo-secure-store"
+    ]
+  }
+}
