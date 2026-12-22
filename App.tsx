@@ -64,13 +64,13 @@ export default function App() {
         const parsed = new URL(url);
         const token = parsed.searchParams.get("token");
         if (!token) return;
-        if (parsed.pathname.includes("verify-email")) {
+        if (parsed.pathname.includes("verify-email") || parsed.hostname.includes("verify-email")) {
           setBusy(true);
           const result = await authApi.verifyEmail(token);
           setEmail(parsed.searchParams.get("email") ?? email);
           setScreen("login");
           message(result.message);
-        } else if (parsed.pathname.includes("reset-password")) {
+        } else if (parsed.pathname.includes("reset-password") || parsed.hostname.includes("reset-password")) {
           setResetToken(token);
           setScreen("reset");
           message("Choose a new password to finish resetting your account.");
