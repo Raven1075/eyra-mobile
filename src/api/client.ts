@@ -95,3 +95,65 @@ export const authApi = {
       body: JSON.stringify({ refreshToken })
     })
 };
+
+export type PersonalTask = {
+  _id: string;
+  title: string;
+  description?: string;
+  status: "todo" | "in_progress" | "completed" | "cancelled";
+  priority: "low" | "normal" | "high" | "urgent";
+  dueAt?: string | null;
+};
+
+type WorkspaceList = {
+  workspaces: Array<{ id: string; name: string; type: string }>;
+};
+
+async function authenticatedRequest<T>(
+  path: string,
+  accessToken: string,
+  workspaceId?: string,
+  options: RequestInit = {}
+): Promise<T> {
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${accessToken}`,
+    ...(workspaceId ? { "x-workspace-id": workspaceId } : {}),
+    ...(options.headers as Record<string, string> | undefined)
+  };
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+  } catch {
+    throw new Error("Could not reach EYRA. Check your internet connection and try again.");
+  }
+  const body = await response.json().catch(() => ({})) as ApiErrorBody & T;
+  if (!response.ok) throw new Error(body.error || body.message || `Request failed (${response.status}).`);
+  return body as T;
+}
+
+export const personalApi = {
+  getPersonalWorkspace: async (accessToken: string) => {
+    const result = await authenticatedRequest<WorkspaceList>("/api/v1/workspaces", accessToken);
+    const workspace = result.workspaces.find(item => item.type === "personal");
+    if (!workspace) throw new Error("Your Personal workspace could not be found.");
+    return workspace;
+  },
+  listTasks: (accessToken: string, workspaceId: string) =>
+    authenticatedRequest<{ tasks: PersonalTask[] }>("/api/v1/personal/tasks?limit=100", accessToken, workspaceId),
+  createTask: (accessToken: string, workspaceId: string, title: string) =>
+    authenticatedRequest<{ task: PersonalTask }>("/api/v1/personal/tasks", accessToken, workspaceId, {
+      method: "POST",
+      body: JSON.stringify({ title, priority: "normal" })
+    }),
+  updateTask: (accessToken: string, workspaceId: string, taskId: string, status: PersonalTask["status"]) =>
+    authenticatedRequest<{ task: PersonalTask }>(`/api/v1/personal/tasks/${taskId}`, accessToken, workspaceId, {
+      method: "PATCH",
+      body: JSON.stringify({ status })
+    }),
+  deleteTask: (accessToken: string, workspaceId: string, taskId: string) =>
+    authenticatedRequest<{ message: string }>(`/api/v1/personal/tasks/${taskId}`, accessToken, workspaceId, {
+      method: "DELETE"
+    })
+};
