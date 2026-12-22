@@ -191,12 +191,12 @@ export const personalApi = {
     authenticatedRequest<{ project: PersonalProject; message: string }>(`/api/v1/personal/projects/${projectId}`, accessToken, workspaceId, { method: "DELETE" }),
   listTasks: (accessToken: string, workspaceId: string) =>
     authenticatedRequest<{ tasks: PersonalTask[] }>("/api/v1/personal/tasks?limit=100", accessToken, workspaceId),
-  createTask: (accessToken: string, workspaceId: string, title: string, projectId?: string | null) =>
+  createTask: (accessToken: string, workspaceId: string, task: { title: string; description?: string; priority?: PersonalTask["priority"]; dueAt?: string | null; projectId?: string | null }) =>
     authenticatedRequest<{ task: PersonalTask }>("/api/v1/personal/tasks", accessToken, workspaceId, {
       method: "POST",
-      body: JSON.stringify({ title, priority: "normal", projectId: projectId || null })
+      body: JSON.stringify({ priority: "normal", ...task, projectId: task.projectId || null })
     }),
-  updateTask: (accessToken: string, workspaceId: string, taskId: string, update: { status?: PersonalTask["status"]; projectId?: string | null }) =>
+  updateTask: (accessToken: string, workspaceId: string, taskId: string, update: Partial<Pick<PersonalTask, "title" | "description" | "priority" | "dueAt" | "status" | "projectId">>) =>
     authenticatedRequest<{ task: PersonalTask }>(`/api/v1/personal/tasks/${taskId}`, accessToken, workspaceId, {
       method: "PATCH",
       body: JSON.stringify(update)
