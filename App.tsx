@@ -242,7 +242,7 @@ export default function App() {
     if (!title || !accessToken || !workspaceId) return;
     await run(async () => {
       const dateValue = taskDueDate.trim();
-      if (dateValue && !/^\\d{4}-\\d{2}-\\d{2}$/.test(dateValue)) throw new Error("Use YYYY-MM-DD for the task deadline.");
+      if (dateValue && !/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) throw new Error("Use YYYY-MM-DD for the task deadline.");
       const dueAt = dateValue ? new Date(dateValue + "T23:59:00") : null;
       if (dueAt && Number.isNaN(dueAt.getTime())) throw new Error("Enter a valid task deadline.");
       const payload = { title, description: taskDescription.trim(), priority: taskPriority, dueAt: dueAt ? dueAt.toISOString() : null, projectId: selectedTaskProjectId };
@@ -327,7 +327,7 @@ export default function App() {
     const title = routineTitle.trim();
     if (!title || !accessToken || !workspaceId) return;
     await run(async () => {
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(routineStartDate) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(routineTime)) throw new Error("Enter a valid routine date and time.");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(routineStartDate) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(routineTime)) throw new Error("Enter a valid routine date and time.");
       const startsAt = new Date(routineStartDate + "T00:00:00");
       if (Number.isNaN(startsAt.getTime())) throw new Error("Enter a valid start date.");
       const daysOfWeek = routineFrequency === "weekly" ? [...new Set(routineDays.split(",").map(value => Number(value.trim())).filter(value => Number.isInteger(value) && value >= 0 && value <= 6))] : undefined;
