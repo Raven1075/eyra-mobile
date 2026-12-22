@@ -344,7 +344,7 @@ export default function App() {
 
   async function completeRoutine(routineId: string) {
     if (!accessToken || !workspaceId) return;
-    await run(async () => { const result = await personalApi.completeRoutine(accessToken, workspaceId, routineId); setRoutines(current => current.map(item => item._id === routineId ? result.routine : item)); });
+    await run(async () => { const result = await personalApi.completeRoutine(accessToken, workspaceId, routineId); setRoutines(current => current.map(item => item._id === routineId ? result.routine : item)); setRoutineHistory(current => { const previous = current[routineId]; if (!previous) return current; const entries = [result.task, ...previous.entries.filter(entry => entry._id !== result.task._id)]; return { ...current, [routineId]: { entries, summary: { total: previous.summary.total + (previous.entries.some(entry => entry._id === result.task._id) ? 0 : 1), completed: previous.summary.completed + (previous.entries.some(entry => entry._id === result.task._id && entry.status === "completed") ? 0 : 1), pending: Math.max(0, previous.summary.pending - (previous.entries.some(entry => entry._id === result.task._id) ? 0 : 1)) } } }; }); });
   }
 
   async function showRoutineHistory(routineId: string) {
