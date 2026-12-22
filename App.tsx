@@ -50,6 +50,10 @@ export default function App() {
   const [tasks, setTasks] = useState<PersonalTask[]>([]);
   const [taskTitle, setTaskTitle] = useState("");
   const [selectedTaskProjectId, setSelectedTaskProjectId] = useState<string | null>(null);
+  const [taskDescription, setTaskDescription] = useState("");
+  const [taskPriority, setTaskPriority] = useState<PersonalTask["priority"]>("normal");
+  const [taskDueDate, setTaskDueDate] = useState("");
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [events, setEvents] = useState<PersonalEvent[]>([]);
   const [eventTitle, setEventTitle] = useState("");
   const [eventDate, setEventDate] = useState(new Date().toISOString().slice(0, 10));
@@ -208,10 +212,28 @@ export default function App() {
     const title = taskTitle.trim();
     if (!title || !accessToken || !workspaceId) return;
     await run(async () => {
-      const result = await personalApi.createTask(accessToken, workspaceId, title, selectedTaskProjectId);
-      setTasks(current => [result.task, ...current]);
-      setTaskTitle("");
+      const dateValue = taskDueDate.trim();
+      if (dateValue && !/^\\d{4}-\\d{2}-\\d{2}$/.test(dateValue)) throw new Error("Use YYYY-MM-DD for the task deadline.");
+      const dueAt = dateValue ? new Date(dateValue + "T23:59:00") : null;
+      if (dueAt && Number.isNaN(dueAt.getTime())) throw new Error("Enter a valid task deadline.");
+      const payload = { title, description: taskDescription.trim(), priority: taskPriority, dueAt: dueAt ? dueAt.toISOString() : null, projectId: selectedTaskProjectId };
+      if (editingTaskId) {
+        const result = await personalApi.updateTask(accessToken, workspaceId, editingTaskId, payload);
+        setTasks(current => current.map(item => item._id === editingTaskId ? result.task : item));
+      } else {
+        const result = await personalApi.createTask(accessToken, workspaceId, payload);
+        setTasks(current => [result.task, ...current]);
+      }
+      setTaskTitle(""); setTaskDescription(""); setTaskPriority("normal"); setTaskDueDate(""); setSelectedTaskProjectId(null); setEditingTaskId(null);
     });
+  }
+
+  function editTask(task: PersonalTask) {
+    setEditingTaskId(task._id); setTaskTitle(task.title); setTaskDescription(task.description ?? ""); setTaskPriority(task.priority ?? "normal"); setTaskDueDate(task.dueAt ? task.dueAt.slice(0, 10) : ""); setSelectedTaskProjectId(task.projectId ?? null);
+  }
+
+  function cancelTaskEdit() {
+    setEditingTaskId(null); setTaskTitle(""); setTaskDescription(""); setTaskPriority("normal"); setTaskDueDate(""); setSelectedTaskProjectId(null);
   }
 
   async function toggleTask(task: PersonalTask) {
@@ -552,7 +574,7 @@ export default function App() {
                   <Text style={styles.eyebrow}>KEEP MOVING FORWARD</Text>
                   <Text style={styles.tabTitle}>Tasks</Text>
                   <Text style={styles.tabCopy}>Bring your priorities together and keep track of progress.</Text>
-                  <View style={styles.taskComposer}><TextInput value={taskTitle} onChangeText={setTaskTitle} placeholder="Add a task" placeholderTextColor="#68737C" style={styles.taskInput} returnKeyType="done" onSubmitEditing={addTask} editable={!busy} /><Pressable onPress={addTask} disabled={busy || !taskTitle.trim()} style={[styles.taskAdd, (!taskTitle.trim() || busy) && { opacity: 0.45 }]}><Text style={styles.taskAddText}>＋</Text></Pressable></View><View style={styles.projectPicker}><Pressable onPress={() => setSelectedTaskProjectId(null)} style={[styles.projectChip, !selectedTaskProjectId && styles.projectChipActive]}><Text style={[styles.projectChipText, !selectedTaskProjectId && styles.projectChipTextActive]}>No project</Text></Pressable>{projects.filter(project => project.status !== "archived").map(project => <Pressable key={project._id} onPress={() => setSelectedTaskProjectId(project._id)} style={[styles.projectChip, selectedTaskProjectId === project._id && styles.projectChipActive]}><Text style={[styles.projectChipText, selectedTaskProjectId === project._id && styles.projectChipTextActive]}>{project.title}</Text></Pressable>)}</View>{tasks.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>A clean slate</Text><Text style={styles.emptyCopy}>Add a task above. Your tasks sync to your Personal workspace.</Text></View> : tasks.map(task => <View key={task._id} style={styles.taskRow}><Pressable onPress={() => toggleTask(task)} style={[styles.taskCheck, task.status === "completed" && styles.taskCheckDone]}><Text style={styles.taskCheckText}>{task.status === "completed" ? "✓" : ""}</Text></Pressable><Pressable onPress={() => toggleTask(task)} style={styles.taskBody}><Text style={[styles.taskName, task.status === "completed" && styles.taskNameDone]}>{task.title}</Text><Text style={styles.taskStatus}>{(task.status === "completed" ? "COMPLETED" : task.status === "in_progress" ? "IN PROGRESS" : "TO DO") + (task.projectId ? " · " + (projects.find(project => project._id === task.projectId)?.title ?? "PROJECT") : "")}</Text></Pressable><Pressable onPress={() => removeTask(task._id)} hitSlop={10} style={styles.taskDelete}><Text style={styles.taskDeleteText}>×</Text></Pressable></View>) }{error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}{notice ? <Text style={styles.notice}>{notice}</Text> : null}
+                  <View style={styles.taskEditor}><Text style={styles.formLabel}>{editingTaskId ? "EDIT TASK" : "NEW TASK"}</Text><TextInput value={taskTitle} onChangeText={setTaskTitle} placeholder="Task title" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} /><TextInput value={taskDescription} onChangeText={setTaskDescription} placeholder="Description · optional" placeholderTextColor="#68737C" style={styles.projectDescriptionInput} multiline textAlignVertical="top" editable={!busy} /><Text style={styles.formLabel}>PRIORITY</Text><View style={styles.projectPicker}>{(["low","normal","high","urgent"] as PersonalTask["priority"][]).map(priority => <Pressable key={priority} onPress={() => setTaskPriority(priority)} style={[styles.projectChip, taskPriority === priority && styles.projectChipActive]}><Text style={[styles.projectChipText, taskPriority === priority && styles.projectChipTextActive]}>{priority.toUpperCase()}</Text></Pressable>)}</View><Text style={styles.formLabel}>DEADLINE · OPTIONAL · YYYY-MM-DD</Text><TextInput value={taskDueDate} onChangeText={setTaskDueDate} placeholder="2027-01-31" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} /><Pressable onPress={addTask} disabled={busy || !taskTitle.trim()} style={[styles.eventButton, (busy || !taskTitle.trim()) && { opacity: 0.45 }]}><Text style={styles.eventButtonText}>{editingTaskId ? "Save task" : "Add task"}</Text></Pressable>{editingTaskId ? <Pressable onPress={cancelTaskEdit} style={styles.noteCancel}><Text style={styles.reminderDismissText}>Cancel editing</Text></Pressable> : null}</View><View style={styles.projectPicker}><Pressable onPress={() => setSelectedTaskProjectId(null)} style={[styles.projectChip, !selectedTaskProjectId && styles.projectChipActive]}><Text style={[styles.projectChipText, !selectedTaskProjectId && styles.projectChipTextActive]}>No project</Text></Pressable>{projects.filter(project => project.status !== "archived").map(project => <Pressable key={project._id} onPress={() => setSelectedTaskProjectId(project._id)} style={[styles.projectChip, selectedTaskProjectId === project._id && styles.projectChipActive]}><Text style={[styles.projectChipText, selectedTaskProjectId === project._id && styles.projectChipTextActive]}>{project.title}</Text></Pressable>)}</View>{tasks.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>A clean slate</Text><Text style={styles.emptyCopy}>Add a task above. Your tasks sync to your Personal workspace.</Text></View> : tasks.map(task => <View key={task._id} style={styles.taskRow}><Pressable onPress={() => toggleTask(task)} style={[styles.taskCheck, task.status === "completed" && styles.taskCheckDone]}><Text style={styles.taskCheckText}>{task.status === "completed" ? "✓" : ""}</Text></Pressable><Pressable onPress={() => toggleTask(task)} style={styles.taskBody}><Text style={[styles.taskName, task.status === "completed" && styles.taskNameDone]}>{task.title}</Text><Text style={styles.taskStatus}>{(task.status === "completed" ? "COMPLETED" : task.status === "in_progress" ? "IN PROGRESS" : "TO DO") + (task.projectId ? " · " + (projects.find(project => project._id === task.projectId)?.title ?? "PROJECT") : "")}</Text></Pressable><Pressable onPress={() => editTask(task)} hitSlop={10} style={styles.reminderAction}><Text style={styles.reminderActionText}>Edit</Text></Pressable><Pressable onPress={() => removeTask(task._id)} hitSlop={10} style={styles.taskDelete}><Text style={styles.taskDeleteText}>×</Text></Pressable></View>) }{error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}{notice ? <Text style={styles.notice}>{notice}</Text> : null}
                 </View>
               ) : homeTab === "Projects" ? (
                 <View style={styles.tabPanel}>
@@ -791,6 +813,7 @@ const styles = StyleSheet.create({
   projectProgressTrack: { height: 4, borderRadius: 2, backgroundColor: C.surface2, overflow: "hidden" },
   projectProgressFill: { height: 4, borderRadius: 2, backgroundColor: C.cyan },
   projectProgressText: { color: C.muted, fontSize: 9, marginTop: 6 },
+  taskEditor: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 14, marginBottom: 16 },
   taskComposer: { flexDirection: "row", alignItems: "center", backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 12, paddingLeft: 14, paddingRight: 6, minHeight: 52, marginBottom: 16 },
   taskInput: { flex: 1, color: C.text, fontSize: 13, paddingVertical: 12 },
   taskAdd: { width: 38, height: 38, borderRadius: 10, backgroundColor: C.cyan, alignItems: "center", justifyContent: "center" },
