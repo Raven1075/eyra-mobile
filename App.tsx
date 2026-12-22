@@ -14,7 +14,7 @@ import {
   View
 } from "react-native";
 import { StatusBar as ExpoStatusBar } from "expo-status-bar";
-import { authApi, personalApi, type AuthUser, type PersonalTask } from "./src/api/client";
+import { authApi, personalApi, type AuthUser, type PersonalTask, type PersonalEvent } from "./src/api/client";
 import { clearSession, readSession, saveSession } from "./src/auth/session";
 
 type Screen = "login" | "register" | "forgot" | "reset" | "verify" | "home";
@@ -49,6 +49,11 @@ export default function App() {
   const [workspaceId, setWorkspaceId] = useState("");
   const [tasks, setTasks] = useState<PersonalTask[]>([]);
   const [taskTitle, setTaskTitle] = useState("");
+  const [events, setEvents] = useState<PersonalEvent[]>([]);
+  const [eventTitle, setEventTitle] = useState("");
+  const [eventDate, setEventDate] = useState(new Date().toISOString().slice(0, 10));
+  const [eventStart, setEventStart] = useState("09:00");
+  const [eventEnd, setEventEnd] = useState("10:00");
 
   function message(text: string, isError = false) {
     setNotice(isError ? "" : text);
@@ -60,6 +65,8 @@ export default function App() {
     setWorkspaceId(workspace.id);
     const result = await personalApi.listTasks(token, workspace.id);
     setTasks(result.tasks);
+    const eventResult = await personalApi.listEvents(token, workspace.id);
+    setEvents(eventResult.events);
   }
 
   useEffect(() => {
@@ -202,6 +209,27 @@ export default function App() {
     });
   }
 
+  async function addEvent() {
+    const title = eventTitle.trim();
+    if (!title || !accessToken || !workspaceId) return;
+    await run(async () => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(eventStart) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(eventEnd)) throw new Error("Enter a valid date and time.");
+      const startsAt = new Date(eventDate + "T" + eventStart + ":00");
+      const endsAt = new Date(eventDate + "T" + eventEnd + ":00");
+      if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime()) || endsAt <= startsAt) throw new Error("The end time must be later than the start time.");
+      const result = await personalApi.createEvent(accessToken, workspaceId, { title, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString() });
+      setEvents(current => [...current, result.event].sort((a, b) => a.startsAt.localeCompare(b.startsAt)));
+      setEventTitle("");
+    });
+  }
+
+  async function removeEvent(eventId: string) {
+    if (!accessToken || !workspaceId) return;
+    await run(async () => {
+      await personalApi.deleteEvent(accessToken, workspaceId, eventId);
+      setEvents(current => current.filter(event => event._id !== eventId));
+    });
+  }
   async function signOut() {
     await run(async () => {
       const session = await readSession();
@@ -218,6 +246,8 @@ export default function App() {
       setWorkspaceId("");
       setTasks([]);
       setTaskTitle("");
+      setEvents([]);
+      setEventTitle("");
       setScreen("login");
       message("You have signed out.");
     });
