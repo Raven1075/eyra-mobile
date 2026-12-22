@@ -65,6 +65,8 @@ export default function App() {
   const [eventEnd, setEventEnd] = useState("10:00");
   const [reminders, setReminders] = useState<PersonalReminder[]>([]);
   const [routines, setRoutines] = useState<PersonalRoutine[]>([]);
+  const [routineHistoryId, setRoutineHistoryId] = useState<string | null>(null);
+  const [routineHistory, setRoutineHistory] = useState<Record<string, { entries: { _id: string; title: string; status: string; routineOccurrenceKey: string; completedAt?: string }[]; summary: { total: number; completed: number; pending: number } }>>({});
   const [routineTitle, setRoutineTitle] = useState("");
   const [routineFrequency, setRoutineFrequency] = useState<PersonalRoutine["frequency"]>("daily");
   const [routineDays, setRoutineDays] = useState("1,3,5");
@@ -343,6 +345,16 @@ export default function App() {
   async function completeRoutine(routineId: string) {
     if (!accessToken || !workspaceId) return;
     await run(async () => { const result = await personalApi.completeRoutine(accessToken, workspaceId, routineId); setRoutines(current => current.map(item => item._id === routineId ? result.routine : item)); });
+  }
+
+  async function showRoutineHistory(routineId: string) {
+    if (!accessToken || !workspaceId) return;
+    if (routineHistoryId === routineId) { setRoutineHistoryId(null); return; }
+    await run(async () => {
+      const result = await personalApi.getRoutineHistory(accessToken, workspaceId, routineId);
+      setRoutineHistory(current => ({ ...current, [routineId]: { entries: result.entries, summary: result.summary } }));
+      setRoutineHistoryId(routineId);
+    });
   }
 
   async function toggleRoutine(routine: PersonalRoutine) {
@@ -633,7 +645,7 @@ export default function App() {
                     <View style={styles.timeRow}><View style={styles.timeField}><Text style={styles.formLabel}>START DATE</Text><TextInput value={routineStartDate} onChangeText={setRoutineStartDate} placeholder="YYYY-MM-DD" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} /></View><View style={styles.timeField}><Text style={styles.formLabel}>TIME · 24H</Text><TextInput value={routineTime} onChangeText={setRoutineTime} placeholder="08:00" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} /></View></View>
                     <Pressable onPress={saveRoutine} disabled={busy || !routineTitle.trim()} style={[styles.eventButton, (busy || !routineTitle.trim()) && { opacity: 0.45 }]}><Text style={styles.eventButtonText}>Create routine</Text></Pressable>
                   </View>
-                  {routines.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>Build a steady rhythm</Text><Text style={styles.emptyCopy}>Create daily, weekly or monthly routines to track recurring habits.</Text></View> : routines.map(routine => <View key={routine._id} style={styles.reminderRow}><View style={styles.reminderDetails}><Text style={[styles.eventName, !routine.isActive && styles.reminderDone]}>{routine.title}</Text><Text style={styles.eventTime}>{routine.frequency.toUpperCase()} · {routine.timeOfDay || "TIME NOT SET"}{routine.frequency === "weekly" ? " · " + (routine.daysOfWeek || []).map(day => ["SUN","MON","TUE","WED","THU","FRI","SAT"][day]).join(", ") : routine.frequency === "monthly" ? " · DAY " + routine.dayOfMonth : ""}</Text><Text style={styles.reminderStatus}>{routine.isActive ? "ACTIVE" : "PAUSED"}{routine.lastCompletedAt ? " · LAST DONE " + new Date(routine.lastCompletedAt).toLocaleDateString() : ""}</Text></View><View style={styles.reminderActions}>{routine.isActive ? <Pressable onPress={() => completeRoutine(routine._id)} style={styles.reminderAction}><Text style={styles.reminderActionText}>Done</Text></Pressable> : null}<Pressable onPress={() => toggleRoutine(routine)} style={styles.reminderAction}><Text style={styles.reminderDismissText}>{routine.isActive ? "Pause" : "Resume"}</Text></Pressable></View></View>)}
+                  {routines.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>Build a steady rhythm</Text><Text style={styles.emptyCopy}>Create daily, weekly or monthly routines to track recurring habits.</Text></View> : routines.map(routine => <View key={routine._id} style={styles.reminderRow}><View style={styles.reminderDetails}><Text style={[styles.eventName, !routine.isActive && styles.reminderDone]}>{routine.title}</Text><Text style={styles.eventTime}>{routine.frequency.toUpperCase()} · {routine.timeOfDay || "TIME NOT SET"}{routine.frequency === "weekly" ? " · " + (routine.daysOfWeek || []).map(day => ["SUN","MON","TUE","WED","THU","FRI","SAT"][day]).join(", ") : routine.frequency === "monthly" ? " · DAY " + routine.dayOfMonth : ""}</Text><Text style={styles.reminderStatus}>{routine.isActive ? "ACTIVE" : "PAUSED"}{routine.lastCompletedAt ? " · LAST DONE " + new Date(routine.lastCompletedAt).toLocaleDateString() : ""}</Text><Pressable onPress={() => showRoutineHistory(routine._id)} style={styles.reminderAction}><Text style={styles.reminderDismissText}>{routineHistoryId === routine._id ? "Hide history" : "History"}</Text></Pressable>{routineHistoryId === routine._id && routineHistory[routine._id] ? <View style={{ marginTop: 8 }}><Text style={styles.reminderStatus}>{routineHistory[routine._id].summary.completed} COMPLETED · {routineHistory[routine._id].summary.pending} OPEN · {routineHistory[routine._id].summary.total} TOTAL</Text>{routineHistory[routine._id].entries.length ? routineHistory[routine._id].entries.map(entry => <Text key={entry._id} style={styles.eventTime}>{entry.routineOccurrenceKey} · {entry.status.toUpperCase()}{entry.completedAt ? " · " + new Date(entry.completedAt).toLocaleDateString() : ""}</Text>) : <Text style={styles.eventTime}>No generated tasks yet.</Text>}</View> : null}</View><View style={styles.reminderActions}>{routine.isActive ? <Pressable onPress={() => completeRoutine(routine._id)} style={styles.reminderAction}><Text style={styles.reminderActionText}>Done</Text></Pressable> : null}<Pressable onPress={() => toggleRoutine(routine)} style={styles.reminderAction}><Text style={styles.reminderDismissText}>{routine.isActive ? "Pause" : "Resume"}</Text></Pressable></View></View>)}
                   {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
                   {notice ? <Text style={styles.notice}>{notice}</Text> : null}
                 </View>
