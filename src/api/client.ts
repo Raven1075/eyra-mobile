@@ -152,6 +152,8 @@ export type PersonalReminder = {
   status: "scheduled" | "completed" | "dismissed";
 };
 
+export type PersonalRoutineAnalytics = { routineId: string; title: string; frequency: "daily" | "weekly" | "monthly"; isActive: boolean; scheduled30: number; completed30: number; completionRate30: number; currentStreak: number; bestStreak90: number };
+
 export type PersonalRoutineHistoryEntry = { _id: string; title: string; status: "todo" | "in_progress" | "completed" | "cancelled"; dueAt?: string; completedAt?: string; routineOccurrenceKey: string };
 
 export type PersonalRoutine = {
@@ -242,6 +244,8 @@ export const personalApi = {
     authenticatedRequest<{ routine: PersonalRoutine; task: PersonalRoutineHistoryEntry; message: string }>(`/api/v1/personal/routines/${routineId}/complete`, accessToken, workspaceId, { method: "POST", body: JSON.stringify({}) }),
   getRoutineHistory: (accessToken: string, workspaceId: string, routineId: string) =>
     authenticatedRequest<{ entries: PersonalRoutineHistoryEntry[]; summary: { total: number; completed: number; pending: number } }>(`/api/v1/personal/routines/${routineId}/history`, accessToken, workspaceId),
+  getRoutineAnalytics: (accessToken: string, workspaceId: string) =>
+    authenticatedRequest<{ analytics: PersonalRoutineAnalytics[]; periodDays: number; streakWindowDays: number }>("/api/v1/personal/routines/analytics/summary", accessToken, workspaceId),
   listNotes: (accessToken: string, workspaceId: string, archived = false) =>
     authenticatedRequest<{ notes: PersonalNote[] }>(`/api/v1/personal/notes${archived ? "?archived=true" : ""}`, accessToken, workspaceId),
   createNote: (accessToken: string, workspaceId: string, note: { title: string; content: string; tags?: string[] }) =>
