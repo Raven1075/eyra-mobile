@@ -18,6 +18,7 @@ import { authApi, type AuthUser } from "./src/api/client";
 import { clearSession, readSession, saveSession } from "./src/auth/session";
 
 type Screen = "login" | "register" | "forgot" | "reset" | "verify" | "home";
+type HomeTab = "Home" | "Planner" | "Tasks" | "AI" | "Workspace";
 
 const C = {
   bg: "#0C0F12",
@@ -43,6 +44,7 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [homeTab, setHomeTab] = useState<HomeTab>("Home");
 
   function message(text: string, isError = false) {
     setNotice(isError ? "" : text);
@@ -268,16 +270,86 @@ export default function App() {
 
           {screen === "home" ? (
             <View style={styles.homeContent}>
-              <View style={styles.heroRule} />
-              <Text style={styles.eyebrow}>PERSONAL WORKSPACE</Text>
-              <Text style={styles.heading}>Welcome, {user?.displayName || "back"}.</Text>
-              <Text style={styles.subtitle}>{user?.email}</Text>
-              <View style={styles.homeCard}>
-                <Text style={styles.cardEyebrow}>YOUR NEXT STEP</Text>
-                <Text style={styles.cardTitle}>Build your day with intention.</Text>
-                <Text style={styles.cardCopy}>Your account is connected. Your personal workspace and productivity tools will appear here as they are added.</Text>
+              <View style={styles.dashboardTop}>
+                <View>
+                  <Text style={styles.eyebrow}>PERSONAL WORKSPACE</Text>
+                  <Text style={styles.dashboardGreeting}>Good to have you{user?.displayName ? "," : ""}</Text>
+                  <Text style={styles.dashboardName}>{user?.displayName || "back"}.</Text>
+                </View>
+                <View style={styles.avatar}><Text style={styles.avatarText}>{(user?.displayName || "E").trim().charAt(0).toUpperCase()}</Text></View>
               </View>
-              <Button title="Sign out" onPress={signOut} secondary />
+
+              {homeTab === "Home" ? (
+                <>
+                  <View style={styles.focusCard}>
+                    <Text style={styles.cardEyebrow}>A CLEARER WAY FORWARD</Text>
+                    <Text style={styles.focusTitle}>Make room for what matters.</Text>
+                    <Text style={styles.cardCopy}>Plan with purpose. Keep your priorities in view. Move at your own pace.</Text>
+                    <View style={styles.focusAccent} />
+                  </View>
+                  <View style={styles.sectionHeader}>
+                    <Text style={styles.sectionTitle}>Your day</Text>
+                    <Text style={styles.sectionMeta}>OVERVIEW</Text>
+                  </View>
+                  <View style={styles.emptyCard}>
+                    <View style={styles.emptyMark}><Text style={styles.emptyMarkText}>＋</Text></View>
+                    <Text style={styles.emptyTitle}>Start with one priority</Text>
+                    <Text style={styles.emptyCopy}>Your tasks and schedule will appear here once you add them.</Text>
+                    <Pressable style={styles.textAction} onPress={() => setHomeTab("Tasks")}><Text style={styles.textActionLabel}>Open tasks  →</Text></Pressable>
+                  </View>
+                  <View style={styles.sectionHeader}>
+                    <Text style={styles.sectionTitle}>Your space</Text>
+                  </View>
+                  <View style={styles.workspaceStrip}>
+                    <View style={styles.workspaceIcon}><Text style={styles.workspaceIconText}>P</Text></View>
+                    <View style={styles.workspaceDetails}>
+                      <Text style={styles.workspaceTitle}>Personal</Text>
+                      <Text style={styles.workspaceSub}>Your private workspace</Text>
+                    </View>
+                    <Text style={styles.activeLabel}>ACTIVE</Text>
+                  </View>
+                </>
+              ) : homeTab === "Planner" ? (
+                <View style={styles.tabPanel}>
+                  <Text style={styles.eyebrow}>PLAN WITH INTENTION</Text>
+                  <Text style={styles.tabTitle}>Planner</Text>
+                  <Text style={styles.tabCopy}>Your calendar and planned events will live here.</Text>
+                  <View style={styles.emptyCard}><Text style={styles.emptyTitle}>Nothing scheduled yet</Text><Text style={styles.emptyCopy}>Your upcoming events will appear here when you create them.</Text></View>
+                </View>
+              ) : homeTab === "Tasks" ? (
+                <View style={styles.tabPanel}>
+                  <Text style={styles.eyebrow}>KEEP MOVING FORWARD</Text>
+                  <Text style={styles.tabTitle}>Tasks</Text>
+                  <Text style={styles.tabCopy}>Bring your priorities together and keep track of progress.</Text>
+                  <View style={styles.emptyCard}><Text style={styles.emptyTitle}>A clean slate</Text><Text style={styles.emptyCopy}>You have no tasks displayed yet. Task creation and syncing are the next implementation step.</Text></View>
+                </View>
+              ) : homeTab === "AI" ? (
+                <View style={styles.tabPanel}>
+                  <Text style={styles.eyebrow}>YOUR INTELLIGENCE LAYER</Text>
+                  <Text style={styles.tabTitle}>EYRA AI</Text>
+                  <Text style={styles.tabCopy}>An assistant designed to help you think, plan and execute across your workspaces.</Text>
+                  <View style={styles.aiPanel}><Text style={styles.aiOrb}>E</Text><Text style={styles.emptyTitle}>AI is being prepared</Text><Text style={styles.emptyCopy}>The assistant interface is mapped out. Its connected capabilities will be added in a later build step.</Text></View>
+                </View>
+              ) : (
+                <View style={styles.tabPanel}>
+                  <Text style={styles.eyebrow}>YOUR EYRA ACCOUNT</Text>
+                  <Text style={styles.tabTitle}>Workspace</Text>
+                  <Text style={styles.tabCopy}>Switch between your personal space and the businesses you manage.</Text>
+                  <View style={styles.workspaceStrip}><View style={styles.workspaceIcon}><Text style={styles.workspaceIconText}>P</Text></View><View style={styles.workspaceDetails}><Text style={styles.workspaceTitle}>Personal</Text><Text style={styles.workspaceSub}>Current workspace</Text></View><Text style={styles.activeLabel}>ACTIVE</Text></View>
+                  <View style={styles.infoCard}><Text style={styles.infoTitle}>Business workspaces</Text><Text style={styles.infoCopy}>Your business workspace setup will be added here. Your personal space remains separate.</Text></View>
+                  <Text style={styles.accountEmail}>{user?.email}</Text>
+                  <Button title="Sign out" onPress={signOut} secondary />
+                </View>
+              )}
+
+              <View style={styles.bottomNav}>
+                {(["Home", "Planner", "Tasks", "AI", "Workspace"] as HomeTab[]).map(tab => (
+                  <Pressable key={tab} onPress={() => setHomeTab(tab)} style={styles.navItem}>
+                    <View style={[styles.navIndicator, homeTab === tab && styles.navIndicatorActive]} />
+                    <Text style={[styles.navLabel, homeTab === tab && styles.navLabelActive]}>{tab}</Text>
+                  </Pressable>
+                ))}
+              </View>
             </View>
           ) : (
             <View style={styles.content}>
@@ -378,7 +450,44 @@ const styles = StyleSheet.create({
   headerSpacer: { flex: 1 },
   accountTag: { color: C.muted, fontSize: 9, letterSpacing: 1.8, fontWeight: "600" },
   content: { paddingTop: 65, flex: 1 },
-  homeContent: { paddingTop: 65, flex: 1 },
+  homeContent: { paddingTop: 42, flex: 1 },
+  dashboardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 28 },
+  dashboardGreeting: { color: C.muted, fontSize: 13, marginBottom: 3 },
+  dashboardName: { color: C.text, fontSize: 29, fontWeight: "600", letterSpacing: -0.8 },
+  avatar: { width: 42, height: 42, borderRadius: 14, backgroundColor: C.surface2, borderWidth: 1, borderColor: C.line, alignItems: "center", justifyContent: "center" },
+  avatarText: { color: C.silver, fontSize: 16, fontWeight: "600" },
+  focusCard: { minHeight: 174, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 16, padding: 20, marginBottom: 30, overflow: "hidden" },
+  focusTitle: { color: C.text, fontSize: 23, lineHeight: 29, fontWeight: "600", letterSpacing: -0.5, maxWidth: 230, marginBottom: 9 },
+  focusAccent: { position: "absolute", right: -22, bottom: -32, width: 112, height: 112, borderRadius: 56, borderWidth: 1, borderColor: "#33434A" },
+  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 13 },
+  sectionTitle: { color: C.text, fontSize: 16, fontWeight: "600" },
+  sectionMeta: { color: C.muted, fontSize: 8, letterSpacing: 1.5, fontWeight: "700" },
+  emptyCard: { backgroundColor: C.surface, borderRadius: 14, borderWidth: 1, borderColor: C.line, padding: 18, marginBottom: 26 },
+  emptyMark: { width: 31, height: 31, borderRadius: 10, backgroundColor: C.surface2, alignItems: "center", justifyContent: "center", marginBottom: 14 },
+  emptyMarkText: { color: C.cyan, fontSize: 20, fontWeight: "300", marginTop: -2 },
+  emptyTitle: { color: C.text, fontSize: 14, fontWeight: "600", marginBottom: 7 },
+  emptyCopy: { color: C.muted, fontSize: 11, lineHeight: 18 },
+  textAction: { alignSelf: "flex-start", marginTop: 14 },
+  textActionLabel: { color: C.cyan, fontSize: 11, fontWeight: "600" },
+  workspaceStrip: { flexDirection: "row", alignItems: "center", backgroundColor: C.surface, borderRadius: 13, borderWidth: 1, borderColor: C.line, padding: 13, marginBottom: 15 },
+  workspaceIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: C.surface2, alignItems: "center", justifyContent: "center", marginRight: 11 },
+  workspaceIconText: { color: C.silver, fontSize: 13, fontWeight: "700" },
+  workspaceDetails: { flex: 1 },
+  workspaceTitle: { color: C.text, fontSize: 12, fontWeight: "600", marginBottom: 3 },
+  workspaceSub: { color: C.muted, fontSize: 10 },
+  activeLabel: { color: C.cyan, fontSize: 8, fontWeight: "700", letterSpacing: 1 },
+  tabPanel: { minHeight: 420 },
+  tabTitle: { color: C.text, fontSize: 30, fontWeight: "600", letterSpacing: -0.8, marginBottom: 8 },
+  tabCopy: { color: C.muted, fontSize: 13, lineHeight: 20, marginBottom: 28 },
+  aiPanel: { backgroundColor: C.surface, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 22, alignItems: "center", marginTop: 12 },
+  aiOrb: { width: 52, height: 52, lineHeight: 52, textAlign: "center", borderRadius: 18, overflow: "hidden", color: C.cyan, backgroundColor: C.surface2, fontSize: 23, fontWeight: "300", marginBottom: 18 },
+  accountEmail: { color: C.muted, fontSize: 11, marginBottom: 16 },
+  bottomNav: { flexDirection: "row", justifyContent: "space-between", borderTopWidth: 1, borderTopColor: C.line, paddingTop: 13, marginTop: 22, marginBottom: 8 },
+  navItem: { alignItems: "center", flex: 1, gap: 7 },
+  navIndicator: { width: 15, height: 2, borderRadius: 1, backgroundColor: "transparent" },
+  navIndicatorActive: { width: 19, backgroundColor: C.cyan },
+  navLabel: { color: C.muted, fontSize: 9, fontWeight: "500" },
+  navLabelActive: { color: C.text, fontWeight: "700" },
   heroRule: { width: 34, height: 2, backgroundColor: C.cyan, marginBottom: 22 },
   eyebrow: { color: C.cyan, fontSize: 9, letterSpacing: 2.2, fontWeight: "700", marginBottom: 15 },
   heading: { color: C.text, fontSize: 32, lineHeight: 39, letterSpacing: -1.2, fontWeight: "600", marginBottom: 9 },
