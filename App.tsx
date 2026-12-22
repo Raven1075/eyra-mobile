@@ -690,7 +690,7 @@ const styles = StyleSheet.create({
   noteTitle: { color: C.text, fontSize: 13, fontWeight: "600", flex: 1 },
   notePinned: { color: C.cyan, fontSize: 8, fontWeight: "700", letterSpacing: 1 },
   notePreview: { color: C.muted, fontSize: 11, lineHeight: 17, marginTop: 8 },
-  noteActions: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 12 }
+  noteActions: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 12 },
   eventComposer: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 14, marginBottom: 24 },
   eventInput: { color: C.text, fontSize: 13, backgroundColor: C.surface2, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 11, marginBottom: 10 },
   formLabel: { color: C.silver, fontSize: 8, letterSpacing: 1.1, fontWeight: "700", marginBottom: 7 },
