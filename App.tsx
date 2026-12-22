@@ -432,6 +432,17 @@ export default function App() {
                   </View>
                   <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Upcoming events</Text><Text style={styles.sectionMeta}>{events.length} SAVED</Text></View>
                   {events.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>Nothing scheduled yet</Text><Text style={styles.emptyCopy}>Your saved events will appear here.</Text></View> : events.map(event => <View key={event._id} style={styles.eventRow}><View style={styles.eventDateBlock}><Text style={styles.eventDay}>{new Date(event.startsAt).toLocaleDateString(undefined, { day: "2-digit" })}</Text><Text style={styles.eventMonth}>{new Date(event.startsAt).toLocaleDateString(undefined, { month: "short" }).toUpperCase()}</Text></View><View style={styles.eventDetails}><Text style={styles.eventName}>{event.title}</Text><Text style={styles.eventTime}>{new Date(event.startsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} – {new Date(event.endsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</Text></View><Pressable onPress={() => removeEvent(event._id)} hitSlop={10} style={styles.taskDelete}><Text style={styles.taskDeleteText}>×</Text></Pressable></View>)}
+                  <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Reminders</Text><Text style={styles.sectionMeta}>{reminders.filter(item => item.status === "scheduled").length} ACTIVE</Text></View>
+                  <View style={styles.eventComposer}>
+                    <TextInput value={reminderTitle} onChangeText={setReminderTitle} placeholder="Reminder title" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} />
+                    <Text style={styles.formLabel}>REMIND ON · YYYY-MM-DD</Text>
+                    <TextInput value={reminderDate} onChangeText={setReminderDate} placeholder="2026-12-22" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} />
+                    <Text style={styles.formLabel}>TIME · 24H</Text>
+                    <TextInput value={reminderTime} onChangeText={setReminderTime} placeholder="12:00" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} />
+                    <Pressable onPress={addReminder} disabled={busy || !reminderTitle.trim()} style={[styles.eventButton, (busy || !reminderTitle.trim()) && { opacity: 0.45 }]}><Text style={styles.eventButtonText}>Save reminder</Text></Pressable>
+                  </View>
+                  {reminders.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>No reminders yet</Text><Text style={styles.emptyCopy}>Create a reminder to keep an important moment in view.</Text></View> : reminders.map(reminder => <View key={reminder._id} style={styles.reminderRow}><View style={styles.reminderDetails}><Text style={[styles.eventName, reminder.status !== "scheduled" && styles.reminderDone]}>{reminder.title}</Text><Text style={styles.eventTime}>{new Date(reminder.remindAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</Text><Text style={styles.reminderStatus}>{reminder.status.toUpperCase()}</Text></View>{reminder.status === "scheduled" ? <View style={styles.reminderActions}><Pressable onPress={() => setReminderStatus(reminder._id, "completed")} style={styles.reminderAction}><Text style={styles.reminderActionText}>Done</Text></Pressable><Pressable onPress={() => setReminderStatus(reminder._id, "dismissed")} style={styles.reminderAction}><Text style={styles.reminderDismissText}>Dismiss</Text></Pressable></View> : null}</View>)}
+                  <Text style={styles.reminderFootnote}>Reminders are saved in EYRA. Automatic push alerts are not enabled yet.</Text>
                   {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
                   {notice ? <Text style={styles.notice}>{notice}</Text> : null}
                 </View>
@@ -596,6 +607,15 @@ const styles = StyleSheet.create({
   workspaceSub: { color: C.muted, fontSize: 10 },
   activeLabel: { color: C.cyan, fontSize: 8, fontWeight: "700", letterSpacing: 1 },
   tabPanel: { minHeight: 420 },
+  reminderRow: { flexDirection: "row", alignItems: "center", backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 13, marginBottom: 9 },
+  reminderDetails: { flex: 1 },
+  reminderStatus: { color: C.cyan, fontSize: 8, fontWeight: "700", letterSpacing: 1.1, marginTop: 5 },
+  reminderDone: { color: C.muted, textDecorationLine: "line-through" },
+  reminderActions: { alignItems: "flex-end", gap: 8, marginLeft: 8 },
+  reminderAction: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 7, backgroundColor: C.surface2 },
+  reminderActionText: { color: C.cyan, fontSize: 10, fontWeight: "700" },
+  reminderDismissText: { color: C.muted, fontSize: 10, fontWeight: "600" },
+  reminderFootnote: { color: C.muted, fontSize: 10, lineHeight: 16, marginTop: 6, marginBottom: 14 },
   eventComposer: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 14, marginBottom: 24 },
   eventInput: { color: C.text, fontSize: 13, backgroundColor: C.surface2, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 11, marginBottom: 10 },
   formLabel: { color: C.silver, fontSize: 8, letterSpacing: 1.1, fontWeight: "700", marginBottom: 7 },
