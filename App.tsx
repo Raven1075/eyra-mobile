@@ -14,7 +14,7 @@ import {
   View
 } from "react-native";
 import { StatusBar as ExpoStatusBar } from "expo-status-bar";
-import { authApi, personalApi, type AuthUser, type PersonalTask, type PersonalEvent } from "./src/api/client";
+import { authApi, personalApi, type AuthUser, type PersonalTask, type PersonalEvent, type PersonalReminder } from "./src/api/client";
 import { clearSession, readSession, saveSession } from "./src/auth/session";
 
 type Screen = "login" | "register" | "forgot" | "reset" | "verify" | "home";
@@ -54,6 +54,10 @@ export default function App() {
   const [eventDate, setEventDate] = useState(new Date().toISOString().slice(0, 10));
   const [eventStart, setEventStart] = useState("09:00");
   const [eventEnd, setEventEnd] = useState("10:00");
+  const [reminders, setReminders] = useState<PersonalReminder[]>([]);
+  const [reminderTitle, setReminderTitle] = useState("");
+  const [reminderDate, setReminderDate] = useState(new Date().toISOString().slice(0, 10));
+  const [reminderTime, setReminderTime] = useState("12:00");
 
   function message(text: string, isError = false) {
     setNotice(isError ? "" : text);
@@ -67,6 +71,8 @@ export default function App() {
     setTasks(result.tasks);
     const eventResult = await personalApi.listEvents(token, workspace.id);
     setEvents(eventResult.events);
+    const reminderResult = await personalApi.listReminders(token, workspace.id);
+    setReminders(reminderResult.reminders);
   }
 
   useEffect(() => {
@@ -230,6 +236,26 @@ export default function App() {
       setEvents(current => current.filter(event => event._id !== eventId));
     });
   }
+  async function addReminder() {
+    const title = reminderTitle.trim();
+    if (!title || !accessToken || !workspaceId) return;
+    await run(async () => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(reminderDate) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(reminderTime)) throw new Error("Enter a valid reminder date and time.");
+      const remindAt = new Date(reminderDate + "T" + reminderTime + ":00");
+      if (Number.isNaN(remindAt.getTime())) throw new Error("Enter a valid reminder date and time.");
+      const result = await personalApi.createReminder(accessToken, workspaceId, { title, remindAt: remindAt.toISOString() });
+      setReminders(current => [...current, result.reminder].sort((a, b) => a.remindAt.localeCompare(b.remindAt)));
+      setReminderTitle("");
+    });
+  }
+
+  async function setReminderStatus(reminderId: string, status: PersonalReminder["status"]) {
+    if (!accessToken || !workspaceId) return;
+    await run(async () => {
+      const result = await personalApi.updateReminder(accessToken, workspaceId, reminderId, status);
+      setReminders(current => current.map(item => item._id === reminderId ? result.reminder : item));
+    });
+  }
   async function signOut() {
     await run(async () => {
       const session = await readSession();
@@ -248,6 +274,8 @@ export default function App() {
       setTaskTitle("");
       setEvents([]);
       setEventTitle("");
+      setReminders([]);
+      setReminderTitle("");
       setScreen("login");
       message("You have signed out.");
     });
@@ -581,7 +609,7 @@ const styles = StyleSheet.create({
   eventMonth: { color: C.cyan, fontSize: 8, fontWeight: "700", letterSpacing: 1 },
   eventDetails: { flex: 1 },
   eventName: { color: C.text, fontSize: 13, fontWeight: "600", marginBottom: 4 },
-  eventTime: { color: C.muted, fontSize: 10 }
+  eventTime: { color: C.muted, fontSize: 10 },
   taskComposer: { flexDirection: "row", alignItems: "center", backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 12, paddingLeft: 14, paddingRight: 6, minHeight: 52, marginBottom: 16 },
   taskInput: { flex: 1, color: C.text, fontSize: 13, paddingVertical: 12 },
   taskAdd: { width: 38, height: 38, borderRadius: 10, backgroundColor: C.cyan, alignItems: "center", justifyContent: "center" },
