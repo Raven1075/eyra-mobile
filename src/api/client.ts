@@ -143,6 +143,14 @@ export type PersonalEvent = {
   location?: string;
 };
 
+export type PersonalReminder = {
+  _id: string;
+  title: string;
+  body?: string;
+  remindAt: string;
+  status: "scheduled" | "completed" | "dismissed";
+};
+
 export const personalApi = {
   getPersonalWorkspace: async (accessToken: string) => {
     const result = await authenticatedRequest<WorkspaceList>("/api/v1/workspaces", accessToken);
@@ -169,5 +177,11 @@ export const personalApi = {
   createEvent: (accessToken: string, workspaceId: string, event: { title: string; startsAt: string; endsAt: string; description?: string }) =>
     authenticatedRequest<{ event: PersonalEvent }>("/api/v1/personal/events", accessToken, workspaceId, { method: "POST", body: JSON.stringify(event) }),
   deleteEvent: (accessToken: string, workspaceId: string, eventId: string) =>
-    authenticatedRequest<{ message: string }>(`/api/v1/personal/events/${eventId}`, accessToken, workspaceId, { method: "DELETE" })
+    authenticatedRequest<{ message: string }>(`/api/v1/personal/events/${eventId}`, accessToken, workspaceId, { method: "DELETE" }),
+  listReminders: (accessToken: string, workspaceId: string) =>
+    authenticatedRequest<{ reminders: PersonalReminder[] }>("/api/v1/personal/reminders", accessToken, workspaceId),
+  createReminder: (accessToken: string, workspaceId: string, reminder: { title: string; body?: string; remindAt: string }) =>
+    authenticatedRequest<{ reminder: PersonalReminder }>("/api/v1/personal/reminders", accessToken, workspaceId, { method: "POST", body: JSON.stringify(reminder) }),
+  updateReminder: (accessToken: string, workspaceId: string, reminderId: string, status: PersonalReminder["status"]) =>
+    authenticatedRequest<{ reminder: PersonalReminder }>(`/api/v1/personal/reminders/${reminderId}`, accessToken, workspaceId, { method: "PATCH", body: JSON.stringify({ status }) })
 };
