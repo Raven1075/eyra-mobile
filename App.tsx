@@ -284,7 +284,7 @@ export default function App() {
     if (!accessToken || !workspaceId) return;
     await run(async () => {
       const result = await personalApi.updateNote(accessToken, workspaceId, noteId, update);
-      setNotes(current => current.map(note => note._id === noteId ? result.note : note));
+      setNotes(current => (showArchivedNotes ? (result.note.archivedAt ? current.map(note => note._id === noteId ? result.note : note) : current.filter(note => note._id !== noteId)) : (result.note.archivedAt ? current.filter(note => note._id !== noteId) : current.map(note => note._id === noteId ? result.note : note))).sort((a, b) => Number(Boolean(b.pinnedAt)) - Number(Boolean(a.pinnedAt))));
     });
   }
 
