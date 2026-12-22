@@ -369,7 +369,7 @@ export default function App() {
                   <Text style={styles.eyebrow}>KEEP MOVING FORWARD</Text>
                   <Text style={styles.tabTitle}>Tasks</Text>
                   <Text style={styles.tabCopy}>Bring your priorities together and keep track of progress.</Text>
-                  <View style={styles.emptyCard}><Text style={styles.emptyTitle}>A clean slate</Text><Text style={styles.emptyCopy}>You have no tasks displayed yet. Task creation and syncing are the next implementation step.</Text></View>
+                  <View style={styles.taskComposer}><TextInput value={taskTitle} onChangeText={setTaskTitle} placeholder="Add a task" placeholderTextColor="#68737C" style={styles.taskInput} returnKeyType="done" onSubmitEditing={addTask} editable={!busy} /><Pressable onPress={addTask} disabled={busy || !taskTitle.trim()} style={[styles.taskAdd, (!taskTitle.trim() || busy) && { opacity: 0.45 }]}><Text style={styles.taskAddText}>＋</Text></Pressable></View>{tasks.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>A clean slate</Text><Text style={styles.emptyCopy}>Add a task above. Your tasks sync to your Personal workspace.</Text></View> : tasks.map(task => <View key={task._id} style={styles.taskRow}><Pressable onPress={() => toggleTask(task)} style={[styles.taskCheck, task.status === "completed" && styles.taskCheckDone]}><Text style={styles.taskCheckText}>{task.status === "completed" ? "✓" : ""}</Text></Pressable><Pressable onPress={() => toggleTask(task)} style={styles.taskBody}><Text style={[styles.taskName, task.status === "completed" && styles.taskNameDone]}>{task.title}</Text><Text style={styles.taskStatus}>{task.status === "completed" ? "COMPLETED" : task.status === "in_progress" ? "IN PROGRESS" : "TO DO"}</Text></Pressable><Pressable onPress={() => removeTask(task._id)} hitSlop={10} style={styles.taskDelete}><Text style={styles.taskDeleteText}>×</Text></Pressable></View>) }{error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}{notice ? <Text style={styles.notice}>{notice}</Text> : null}
                 </View>
               ) : homeTab === "AI" ? (
                 <View style={styles.tabPanel}>
@@ -525,6 +525,20 @@ const styles = StyleSheet.create({
   workspaceSub: { color: C.muted, fontSize: 10 },
   activeLabel: { color: C.cyan, fontSize: 8, fontWeight: "700", letterSpacing: 1 },
   tabPanel: { minHeight: 420 },
+  taskComposer: { flexDirection: "row", alignItems: "center", backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 12, paddingLeft: 14, paddingRight: 6, minHeight: 52, marginBottom: 16 },
+  taskInput: { flex: 1, color: C.text, fontSize: 13, paddingVertical: 12 },
+  taskAdd: { width: 38, height: 38, borderRadius: 10, backgroundColor: C.cyan, alignItems: "center", justifyContent: "center" },
+  taskAddText: { color: C.bg, fontSize: 24, lineHeight: 27 },
+  taskRow: { flexDirection: "row", alignItems: "center", backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 13, marginBottom: 9 },
+  taskCheck: { width: 22, height: 22, borderRadius: 7, borderWidth: 1, borderColor: C.silver, alignItems: "center", justifyContent: "center", marginRight: 12 },
+  taskCheckDone: { backgroundColor: C.cyan, borderColor: C.cyan },
+  taskCheckText: { color: C.bg, fontSize: 14, fontWeight: "700" },
+  taskBody: { flex: 1 },
+  taskName: { color: C.text, fontSize: 13, fontWeight: "600", marginBottom: 4 },
+  taskNameDone: { color: C.muted, textDecorationLine: "line-through" },
+  taskStatus: { color: C.muted, fontSize: 8, letterSpacing: 1.2, fontWeight: "700" },
+  taskDelete: { paddingHorizontal: 7, paddingVertical: 2 },
+  taskDeleteText: { color: C.muted, fontSize: 22 },
   tabTitle: { color: C.text, fontSize: 30, fontWeight: "600", letterSpacing: -0.8, marginBottom: 8 },
   tabCopy: { color: C.muted, fontSize: 13, lineHeight: 20, marginBottom: 28 },
   aiPanel: { backgroundColor: C.surface, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 22, alignItems: "center", marginTop: 12 },
