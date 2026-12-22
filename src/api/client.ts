@@ -152,6 +152,21 @@ export type PersonalReminder = {
   status: "scheduled" | "completed" | "dismissed";
 };
 
+export type PersonalRoutine = {
+  _id: string;
+  title: string;
+  description?: string;
+  frequency: "daily" | "weekly" | "monthly";
+  daysOfWeek?: number[];
+  dayOfMonth?: number;
+  timeOfDay?: string;
+  timezone?: string;
+  startsAt: string;
+  endsAt?: string;
+  isActive: boolean;
+  lastCompletedAt?: string;
+};
+
 export type PersonalNote = {
   _id: string;
   title: string;
@@ -215,6 +230,14 @@ export const personalApi = {
     authenticatedRequest<{ reminder: PersonalReminder }>("/api/v1/personal/reminders", accessToken, workspaceId, { method: "POST", body: JSON.stringify(reminder) }),
   updateReminder: (accessToken: string, workspaceId: string, reminderId: string, status: PersonalReminder["status"]) =>
     authenticatedRequest<{ reminder: PersonalReminder }>(`/api/v1/personal/reminders/${reminderId}`, accessToken, workspaceId, { method: "PATCH", body: JSON.stringify({ status }) }),
+  listRoutines: (accessToken: string, workspaceId: string, active?: boolean) =>
+    authenticatedRequest<{ routines: PersonalRoutine[] }>(`/api/v1/personal/routines${active === undefined ? "" : `?active=${active}`}`, accessToken, workspaceId),
+  createRoutine: (accessToken: string, workspaceId: string, routine: { title: string; description?: string; frequency: PersonalRoutine["frequency"]; daysOfWeek?: number[]; dayOfMonth?: number; timeOfDay?: string; timezone?: string; startsAt: string; endsAt?: string; isActive?: boolean }) =>
+    authenticatedRequest<{ routine: PersonalRoutine }>("/api/v1/personal/routines", accessToken, workspaceId, { method: "POST", body: JSON.stringify(routine) }),
+  updateRoutine: (accessToken: string, workspaceId: string, routineId: string, update: Partial<Pick<PersonalRoutine, "title" | "description" | "frequency" | "daysOfWeek" | "dayOfMonth" | "timeOfDay" | "timezone" | "startsAt" | "endsAt" | "isActive">>) =>
+    authenticatedRequest<{ routine: PersonalRoutine }>(`/api/v1/personal/routines/${routineId}`, accessToken, workspaceId, { method: "PATCH", body: JSON.stringify(update) }),
+  completeRoutine: (accessToken: string, workspaceId: string, routineId: string) =>
+    authenticatedRequest<{ routine: PersonalRoutine; message: string }>(`/api/v1/personal/routines/${routineId}/complete`, accessToken, workspaceId, { method: "POST", body: JSON.stringify({}) }),
   listNotes: (accessToken: string, workspaceId: string, archived = false) =>
     authenticatedRequest<{ notes: PersonalNote[] }>(`/api/v1/personal/notes${archived ? "?archived=true" : ""}`, accessToken, workspaceId),
   createNote: (accessToken: string, workspaceId: string, note: { title: string; content: string; tags?: string[] }) =>
