@@ -391,8 +391,21 @@ export default function App() {
                 <View style={styles.tabPanel}>
                   <Text style={styles.eyebrow}>PLAN WITH INTENTION</Text>
                   <Text style={styles.tabTitle}>Planner</Text>
-                  <Text style={styles.tabCopy}>Your calendar and planned events will live here.</Text>
-                  <View style={styles.emptyCard}><Text style={styles.emptyTitle}>Nothing scheduled yet</Text><Text style={styles.emptyCopy}>Your upcoming events will appear here when you create them.</Text></View>
+                  <Text style={styles.tabCopy}>Create events and keep your upcoming schedule in one place.</Text>
+                  <View style={styles.eventComposer}>
+                    <TextInput value={eventTitle} onChangeText={setEventTitle} placeholder="Event title" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} />
+                    <Text style={styles.formLabel}>DATE · YYYY-MM-DD</Text>
+                    <TextInput value={eventDate} onChangeText={setEventDate} placeholder="2026-12-22" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} />
+                    <View style={styles.timeRow}>
+                      <View style={styles.timeField}><Text style={styles.formLabel}>START · 24H</Text><TextInput value={eventStart} onChangeText={setEventStart} placeholder="09:00" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} /></View>
+                      <View style={styles.timeField}><Text style={styles.formLabel}>END · 24H</Text><TextInput value={eventEnd} onChangeText={setEventEnd} placeholder="10:00" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} /></View>
+                    </View>
+                    <Pressable onPress={addEvent} disabled={busy || !eventTitle.trim()} style={[styles.eventButton, (busy || !eventTitle.trim()) && { opacity: 0.45 }]}><Text style={styles.eventButtonText}>Add to planner</Text></Pressable>
+                  </View>
+                  <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Upcoming events</Text><Text style={styles.sectionMeta}>{events.length} SAVED</Text></View>
+                  {events.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>Nothing scheduled yet</Text><Text style={styles.emptyCopy}>Your saved events will appear here.</Text></View> : events.map(event => <View key={event._id} style={styles.eventRow}><View style={styles.eventDateBlock}><Text style={styles.eventDay}>{new Date(event.startsAt).toLocaleDateString(undefined, { day: "2-digit" })}</Text><Text style={styles.eventMonth}>{new Date(event.startsAt).toLocaleDateString(undefined, { month: "short" }).toUpperCase()}</Text></View><View style={styles.eventDetails}><Text style={styles.eventName}>{event.title}</Text><Text style={styles.eventTime}>{new Date(event.startsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} – {new Date(event.endsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</Text></View><Pressable onPress={() => removeEvent(event._id)} hitSlop={10} style={styles.taskDelete}><Text style={styles.taskDeleteText}>×</Text></Pressable></View>)}
+                  {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+                  {notice ? <Text style={styles.notice}>{notice}</Text> : null}
                 </View>
               ) : homeTab === "Tasks" ? (
                 <View style={styles.tabPanel}>
@@ -555,6 +568,20 @@ const styles = StyleSheet.create({
   workspaceSub: { color: C.muted, fontSize: 10 },
   activeLabel: { color: C.cyan, fontSize: 8, fontWeight: "700", letterSpacing: 1 },
   tabPanel: { minHeight: 420 },
+  eventComposer: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 14, marginBottom: 24 },
+  eventInput: { color: C.text, fontSize: 13, backgroundColor: C.surface2, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 11, marginBottom: 10 },
+  formLabel: { color: C.silver, fontSize: 8, letterSpacing: 1.1, fontWeight: "700", marginBottom: 7 },
+  timeRow: { flexDirection: "row", gap: 10 },
+  timeField: { flex: 1 },
+  eventButton: { minHeight: 43, backgroundColor: C.cyan, borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 4 },
+  eventButtonText: { color: C.bg, fontSize: 12, fontWeight: "700" },
+  eventRow: { flexDirection: "row", alignItems: "center", backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, marginBottom: 9 },
+  eventDateBlock: { width: 42, alignItems: "center", justifyContent: "center", marginRight: 12 },
+  eventDay: { color: C.text, fontSize: 19, fontWeight: "600" },
+  eventMonth: { color: C.cyan, fontSize: 8, fontWeight: "700", letterSpacing: 1 },
+  eventDetails: { flex: 1 },
+  eventName: { color: C.text, fontSize: 13, fontWeight: "600", marginBottom: 4 },
+  eventTime: { color: C.muted, fontSize: 10 }
   taskComposer: { flexDirection: "row", alignItems: "center", backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 12, paddingLeft: 14, paddingRight: 6, minHeight: 52, marginBottom: 16 },
   taskInput: { flex: 1, color: C.text, fontSize: 13, paddingVertical: 12 },
   taskAdd: { width: 38, height: 38, borderRadius: 10, backgroundColor: C.cyan, alignItems: "center", justifyContent: "center" },
