@@ -175,6 +175,33 @@ export default function App() {
     });
   }
 
+  async function addTask() {
+    const title = taskTitle.trim();
+    if (!title || !accessToken || !workspaceId) return;
+    await run(async () => {
+      const result = await personalApi.createTask(accessToken, workspaceId, title);
+      setTasks(current => [result.task, ...current]);
+      setTaskTitle("");
+    });
+  }
+
+  async function toggleTask(task: PersonalTask) {
+    if (!accessToken || !workspaceId) return;
+    await run(async () => {
+      const status = task.status === "completed" ? "todo" : "completed";
+      const result = await personalApi.updateTask(accessToken, workspaceId, task._id, status);
+      setTasks(current => current.map(item => item._id === task._id ? result.task : item));
+    });
+  }
+
+  async function removeTask(taskId: string) {
+    if (!accessToken || !workspaceId) return;
+    await run(async () => {
+      await personalApi.deleteTask(accessToken, workspaceId, taskId);
+      setTasks(current => current.filter(item => item._id !== taskId));
+    });
+  }
+
   async function signOut() {
     await run(async () => {
       const session = await readSession();
@@ -187,6 +214,10 @@ export default function App() {
       }
       await clearSession();
       setUser(null);
+      setAccessToken("");
+      setWorkspaceId("");
+      setTasks([]);
+      setTaskTitle("");
       setScreen("login");
       message("You have signed out.");
     });
