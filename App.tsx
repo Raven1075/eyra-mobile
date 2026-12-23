@@ -15,7 +15,7 @@ import {
   View
 } from "react-native";
 import { StatusBar as ExpoStatusBar } from "expo-status-bar";
-import { authApi, personalApi, notificationsApi, workspaceApi, ordersApi, storeIntegrationApi, type EyraWorkspace, type EyraOrder, type MmluxeStoreOrder, type MmluxeStoreCatalogue, type MmluxeStoreOverview, type AuthUser, type PersonalTask, type PersonalEvent, type PersonalReminder, type PersonalNote, type PersonalProject, type PersonalRoutine, type PersonalRoutineAnalytics, type EyraNotification } from "./src/api/client";
+import { authApi, personalApi, notificationsApi, workspaceApi, ordersApi, storeIntegrationApi, type EyraWorkspace, type EyraOrder, type MmluxeStoreOrder, type MmluxeStoreCatalogue, type MmluxeStoreOverview, type MmluxeManagementCatalogue, type AuthUser, type PersonalTask, type PersonalEvent, type PersonalReminder, type PersonalNote, type PersonalProject, type PersonalRoutine, type PersonalRoutineAnalytics, type EyraNotification } from "./src/api/client";
 import { clearSession, readSession, saveSession } from "./src/auth/session";
 
 type Screen = "login" | "register" | "forgot" | "reset" | "verify" | "home";
@@ -83,6 +83,7 @@ export default function App() {
   const [activeBusinessWorkspace, setActiveBusinessWorkspace] = useState<EyraWorkspace | null>(null);
   const [businessOrders, setBusinessOrders] = useState<Array<EyraOrder | (MmluxeStoreOrder & { _id: string })>>([]);
   const [storeCatalogue, setStoreCatalogue] = useState<MmluxeStoreCatalogue | null>(null);
+  const [managementCatalogue, setManagementCatalogue] = useState<MmluxeManagementCatalogue | null>(null);
   const [storeOverview, setStoreOverview] = useState<MmluxeStoreOverview | null>(null);
   const [selectedStoreOrder, setSelectedStoreOrder] = useState<MmluxeStoreOrder | null>(null);
   const [tasks, setTasks] = useState<PersonalTask[]>([]);
@@ -238,12 +239,14 @@ export default function App() {
         businessWorkspace = created.workspace;
         setWorkspaces(current => [...current, created.workspace]);
       }
-      const [catalogue, orders, overview] = await Promise.all([
+      const [catalogue, orders, overview, management] = await Promise.all([
         storeIntegrationApi.catalogue(accessToken, businessWorkspace.id),
         storeIntegrationApi.orders(accessToken, businessWorkspace.id),
-        storeIntegrationApi.overview(accessToken, businessWorkspace.id)
+        storeIntegrationApi.overview(accessToken, businessWorkspace.id),
+        storeIntegrationApi.managementCatalogue(accessToken, businessWorkspace.id)
       ]);
       setStoreCatalogue(catalogue);
+      setManagementCatalogue(management);
       setStoreOverview(overview);
       setSelectedStoreOrder(null);
       setBusinessOrders(orders.orders.map(order => ({ ...order, _id: order.id })));
@@ -273,18 +276,21 @@ export default function App() {
     if (!accessToken) return;
     await run(async () => {
       if (workspace.name.trim().toLowerCase() === "m&m luxe house") {
-        const [catalogue, orders, overview] = await Promise.all([
+        const [catalogue, orders, overview, management] = await Promise.all([
           storeIntegrationApi.catalogue(accessToken, workspace.id),
           storeIntegrationApi.orders(accessToken, workspace.id),
-          storeIntegrationApi.overview(accessToken, workspace.id)
+          storeIntegrationApi.overview(accessToken, workspace.id),
+          storeIntegrationApi.managementCatalogue(accessToken, workspace.id)
         ]);
         setStoreCatalogue(catalogue);
+        setManagementCatalogue(management);
         setStoreOverview(overview);
         setSelectedStoreOrder(null);
         setBusinessOrders(orders.orders.map(order => ({ ...order, _id: order.id })));
       } else {
         setStoreOverview(null);
         setStoreCatalogue(null);
+        setManagementCatalogue(null);
         const result = await ordersApi.list(accessToken, workspace.id);
         setBusinessOrders(result.orders);
       }
