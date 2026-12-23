@@ -1156,13 +1156,21 @@ export default function App() {
                       {managementCatalogue.categories.map(category => <View key={category.id} style={styles.workspaceStrip}><View style={styles.workspaceDetails}><Text style={styles.workspaceTitle}>{category.name}</Text><Text style={styles.workspaceSub}>{category.slug}</Text></View><Pressable onPress={() => void toggleStoreCategory(category)} disabled={busy} style={styles.reminderAction}><Text style={styles.reminderActionText}>{category.active ? "Deactivate" : "Activate"}</Text></Pressable></View>)}
                       <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Brands</Text><Text style={styles.sectionMeta}>{managementCatalogue.brands.length} TOTAL</Text></View>
                       {managementCatalogue.brands.map(brand => <View key={brand.id} style={styles.workspaceStrip}><View style={styles.workspaceDetails}><Text style={styles.workspaceTitle}>{brand.name}</Text><Text style={styles.workspaceSub}>{brand.category}{brand.featured ? " · FEATURED" : ""}</Text></View><Pressable onPress={() => void toggleStoreBrand(brand)} disabled={busy} style={styles.reminderAction}><Text style={styles.reminderActionText}>{brand.active ? "Deactivate" : "Activate"}</Text></Pressable></View>)}
-                      <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Products</Text><Text style={styles.sectionMeta}>{managementCatalogue.products.length} LOADED</Text></View>
+                      <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Products</Text><Text style={styles.sectionMeta}>{managementCatalogue.pagination.total} TOTAL</Text></View>
+                      <View style={styles.eventComposer}>
+                        <Text style={styles.formLabel}>SEARCH FULL CATALOGUE</Text>
+                        <TextInput value={storeCatalogueSearch} onChangeText={setStoreCatalogueSearch} onSubmitEditing={searchStoreCatalogue} returnKeyType="search" placeholder="Name, SKU or brand" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} />
+                        <Pressable onPress={searchStoreCatalogue} disabled={busy} style={styles.eventButton}><Text style={styles.eventButtonText}>Search products</Text></Pressable>
+                      </View>
                       {managementCatalogue.products.map(product => (
                         <View key={product.id} style={styles.projectCard}>
                           <Text style={styles.noteTitle}>{product.name}</Text>
                           <Text style={styles.eventTime}>{product.brand || "Unbranded"} · {product.category || "Uncategorised"} · {product.sku || "NO SKU"}</Text>
                           <Text style={styles.eventName}>KES {(product.salePrice ?? product.price).toLocaleString()}</Text>
                           <Text style={styles.eventTime}>{product.available ? "PUBLISHED" : "HIDDEN"} · STOCK {product.stockQuantity == null ? "NOT TRACKED" : product.stockQuantity}</Text>
+                          <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
+                            <Pressable onPress={() => void toggleStoreProductAvailability(product)} disabled={busy} style={styles.reminderAction}><Text style={styles.reminderActionText}>{product.available ? "Hide product" : "Publish product"}</Text></Pressable>
+                          </View>
                           {editingStoreProductId === product.id ? (
                             <View style={{ marginTop: 12 }}>
                               <Text style={styles.formLabel}>PRODUCT NAME</Text>
@@ -1179,6 +1187,7 @@ export default function App() {
                           ) : <Pressable onPress={() => beginStoreProductEdit(product)} disabled={busy} style={styles.reminderAction}><Text style={styles.reminderActionText}>Edit product</Text></Pressable>}
                         </View>
                       ))}
+                      {managementCatalogue.pagination.page < managementCatalogue.pagination.pages ? <Pressable onPress={loadMoreStoreProducts} disabled={busy} style={styles.eventButton}><Text style={styles.eventButtonText}>Load more products · page {storeCataloguePage + 1} of {managementCatalogue.pagination.pages}</Text></Pressable> : <Text style={styles.reminderFootnote}>All {managementCatalogue.pagination.total} products loaded.</Text>}
                       <Text style={styles.reminderFootnote}>Product changes, category creation and brand creation are routed through EYRA and recorded by the M&M backend. Storefront checkout and payment settings are unchanged.</Text>
                     </>
                   ) : null}
