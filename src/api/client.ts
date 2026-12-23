@@ -383,9 +383,9 @@ export const storeIntegrationApi = {
       `/api/v1/integrations/mmluxe/management/brands/${encodeURIComponent(id)}`, accessToken, workspaceId,
       { method: "PATCH", body: JSON.stringify(fields) }
     ),
-  managementCatalogue: (accessToken: string, workspaceId: string, search = "") =>
+  managementCatalogue: (accessToken: string, workspaceId: string, search = "", page = 1, limit = 50) =>
     authenticatedRequest<MmluxeManagementCatalogue>(
-      `/api/v1/integrations/mmluxe/management/catalogue?limit=50${search ? `&search=${encodeURIComponent(search)}` : ""}`, accessToken, workspaceId
+      `/api/v1/integrations/mmluxe/management/catalogue?page=${page}&limit=${limit}${search ? `&search=${encodeURIComponent(search)}` : ""}`, accessToken, workspaceId
     ),
   catalogue: (accessToken: string, workspaceId: string) =>
     authenticatedRequest<MmluxeStoreCatalogue>(
