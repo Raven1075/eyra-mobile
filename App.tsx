@@ -83,6 +83,7 @@ export default function App() {
   const [businessOrders, setBusinessOrders] = useState<Array<EyraOrder | (MmluxeStoreOrder & { _id: string })>>([]);
   const [storeCatalogue, setStoreCatalogue] = useState<MmluxeStoreCatalogue | null>(null);
   const [storeOverview, setStoreOverview] = useState<MmluxeStoreOverview | null>(null);
+  const [selectedStoreOrder, setSelectedStoreOrder] = useState<MmluxeStoreOrder | null>(null);
   const [tasks, setTasks] = useState<PersonalTask[]>([]);
   const [taskTitle, setTaskTitle] = useState("");
   const [selectedTaskProjectId, setSelectedTaskProjectId] = useState<string | null>(null);
@@ -243,6 +244,7 @@ export default function App() {
       ]);
       setStoreCatalogue(catalogue);
       setStoreOverview(overview);
+      setSelectedStoreOrder(null);
       setBusinessOrders(orders.orders.map(order => ({ ...order, _id: order.id })));
       setActiveBusinessWorkspace(businessWorkspace);
       setHomeTab("Business");
@@ -261,6 +263,7 @@ export default function App() {
         ]);
         setStoreCatalogue(catalogue);
         setStoreOverview(overview);
+        setSelectedStoreOrder(null);
         setBusinessOrders(orders.orders.map(order => ({ ...order, _id: order.id })));
       } else {
         setStoreOverview(null);
@@ -611,6 +614,7 @@ export default function App() {
       setBusinessOrders([]);
       setStoreCatalogue(null);
       setStoreOverview(null);
+      setSelectedStoreOrder(null);
       setHomeTab("Home");
       setTasks([]);
       setTaskTitle("");
@@ -732,17 +736,43 @@ export default function App() {
                       <Text style={{ color: C.muted, fontSize: 9, letterSpacing: 0.8, marginTop: 5 }}>PAID</Text>
                     </View>
                   </View>
+                  {selectedStoreOrder ? (
+                    <View style={[styles.infoCard, { marginBottom: 16 }]}>
+                      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                        <Text style={styles.infoTitle}>Order {selectedStoreOrder.orderNumber}</Text>
+                        <Pressable onPress={() => setSelectedStoreOrder(null)}><Text style={styles.textActionLabel}>Close</Text></Pressable>
+                      </View>
+                      <Text style={styles.infoCopy}>{selectedStoreOrder.customer.name} · {selectedStoreOrder.customer.phone}</Text>
+                      {selectedStoreOrder.customer.email ? <Text style={styles.infoCopy}>{selectedStoreOrder.customer.email}</Text> : null}
+                      <View style={{ borderTopWidth: 1, borderTopColor: C.line, marginTop: 10, paddingTop: 9 }}>
+                        {selectedStoreOrder.items.map((item, index) => (
+                          <View key={String(index)} style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 6 }}>
+                            <Text style={{ color: C.text, fontSize: 11, flex: 1, marginRight: 8 }}>{item.name}{item.color ? " · " + item.color : ""} × {item.quantity}</Text>
+                            <Text style={{ color: C.silver, fontSize: 11 }}>KES {Number(item.lineTotal || 0).toLocaleString()}</Text>
+                          </View>
+                        ))}
+                      </View>
+                      <Text style={styles.infoCopy}>Subtotal: KES {Number(selectedStoreOrder.subtotal || 0).toLocaleString()}</Text>
+                      <Text style={styles.infoCopy}>Delivery: KES {Number(selectedStoreOrder.delivery.fee || 0).toLocaleString()} · {selectedStoreOrder.delivery.locationName || selectedStoreOrder.delivery.method || "Delivery"}</Text>
+                      <Text style={styles.infoTitle}>Total: {selectedStoreOrder.currency} {Number(selectedStoreOrder.total || 0).toLocaleString()}</Text>
+                      <Text style={styles.infoCopy}>Status: {selectedStoreOrder.status.toUpperCase()} · Payment: {selectedStoreOrder.paymentStatus.toUpperCase()} ({selectedStoreOrder.paymentMethod || "—"})</Text>
+                      {selectedStoreOrder.delivery.trackingReference ? <Text style={styles.infoCopy}>Tracking: {selectedStoreOrder.delivery.trackingReference}</Text> : null}
+                      {selectedStoreOrder.delivery.trackingUrl ? <Pressable onPress={() => Linking.openURL(selectedStoreOrder.delivery.trackingUrl!)}><Text style={styles.textActionLabel}>Open tracking link →</Text></Pressable> : null}
+                      <Text style={styles.infoCopy}>Placed {new Date(selectedStoreOrder.createdAt).toLocaleString()}</Text>
+                    </View>
+                  ) : null}
                   <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Recent orders</Text><Pressable onPress={() => void openBusinessWorkspace(activeBusinessWorkspace)}><Text style={styles.textActionLabel}>Refresh</Text></Pressable></View>
                   {businessOrders.length === 0 ? (
                     <View style={styles.emptyCard}><Text style={styles.emptyTitle}>No orders yet</Text><Text style={styles.emptyCopy}>Orders created in this business workspace will appear here.</Text></View>
                   ) : businessOrders.slice(0, 12).map(order => (
-                    <View key={order._id} style={styles.reminderRow}>
+                    <Pressable key={order._id} onPress={() => { if ("items" in order) setSelectedStoreOrder(order as MmluxeStoreOrder); }} style={[styles.reminderRow, { opacity: "items" in order ? 1 : 0.85 }]}>
                       <View style={styles.reminderDetails}>
                         <Text style={styles.eventName}>{order.orderNumber}</Text>
                         <Text style={styles.eventTime}>{order.customer?.name || "Customer"} · {order.currency || "KES"} {Number(order.total || 0).toLocaleString()}</Text>
                         <Text style={styles.reminderStatus}>{order.status.toUpperCase()} · PAYMENT {order.paymentStatus.toUpperCase()}</Text>
                       </View>
-                    </View>
+                      {"items" in order ? <Text style={styles.textActionLabel}>Details →</Text> : null}
+                    </Pressable>
                   ))}
                   <View style={styles.infoCard}><Text style={styles.infoTitle}>Business records are isolated</Text><Text style={styles.infoCopy}>This view reads orders only from the selected business workspace. Personal tasks, notes and calendar data remain separate.</Text></View>
                   <ActionButton title="Return to Personal" onPress={returnToPersonalWorkspace} secondary />
