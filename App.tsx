@@ -94,7 +94,8 @@ export default function App() {
   const [eventStart, setEventStart] = useState("09:00");
   const [eventEnd, setEventEnd] = useState("10:00");
   const [reminders, setReminders] = useState<PersonalReminder[]>([]);
-  const [notifications, setNotifications] = useState<EyraNotification[]>([]);\n  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [notifications, setNotifications] = useState<EyraNotification[]>([]);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [routines, setRoutines] = useState<PersonalRoutine[]>([]);
   const [routineAnalytics, setRoutineAnalytics] = useState<PersonalRoutineAnalytics[] | null>(null);
   const [routineHistoryId, setRoutineHistoryId] = useState<string | null>(null);
@@ -244,7 +245,8 @@ export default function App() {
       message(e instanceof Error ? e.message : "Could not update notifications.", true);
     }
   }
-\n  function go(next: Screen) {
+
+  function go(next: Screen) {
     setError("");
     setNotice("");
     setPassword("");
