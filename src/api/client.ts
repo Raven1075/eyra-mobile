@@ -287,6 +287,32 @@ export const ordersApi = {
     )
 };
 
+export type MmluxeStoreProduct = {
+  id: number;
+  name: string;
+  category: string;
+  price: number;
+  brand?: string;
+  image?: string;
+  slug?: string;
+  available: boolean;
+};
+
+export type MmluxeStoreCatalogue = {
+  store: "M&M Luxe House";
+  connected: boolean;
+  syncedAt: string;
+  categories: string[];
+  products: MmluxeStoreProduct[];
+};
+
+export const storeIntegrationApi = {
+  catalogue: (accessToken: string, workspaceId: string) =>
+    authenticatedRequest<MmluxeStoreCatalogue>(
+      "/api/v1/integrations/mmluxe/catalogue", accessToken, workspaceId
+    )
+};
+
 export type EyraNotification = {
   _id: string;
   category: "orders" | "payments" | "inventory" | "delivery" | "workspace" | "personal";
