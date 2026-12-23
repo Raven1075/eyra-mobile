@@ -18,7 +18,7 @@ import { authApi, personalApi, notificationsApi, workspaceApi, ordersApi, type E
 import { clearSession, readSession, saveSession } from "./src/auth/session";
 
 type Screen = "login" | "register" | "forgot" | "reset" | "verify" | "home";
-type HomeTab = "Home" | "Planner" | "Tasks" | "Projects" | "Notes" | "AI" | "Workspace";
+type HomeTab = "Home" | "Planner" | "Tasks" | "Projects" | "Notes" | "AI" | "Business" | "More" | "Workspace";
 
 const C = {
   bg: "#0C0F12",
@@ -231,7 +231,7 @@ export default function App() {
       const result = await ordersApi.list(accessToken, workspace.id);
       setBusinessOrders(result.orders);
       setActiveBusinessWorkspace(workspace);
-      setHomeTab("Home");
+      setHomeTab("Business");
       message(workspace.name + " opened.");
     });
   }
@@ -628,7 +628,7 @@ export default function App() {
                 <View style={styles.avatar}><Text style={styles.avatarText}>{(user?.displayName || "E").trim().charAt(0).toUpperCase()}</Text></View>
               </View>
 
-              {homeTab === "Home" && activeBusinessWorkspace ? (
+              {homeTab === "Business" && activeBusinessWorkspace ? (
                 <View style={styles.tabPanel}>
                   <Text style={styles.eyebrow}>BUSINESS OVERVIEW</Text>
                   <Text style={styles.tabTitle}>{activeBusinessWorkspace.name}</Text>
@@ -670,6 +670,14 @@ export default function App() {
                     <Text style={styles.cardCopy}>Plan with purpose. Keep your priorities in view. Move at your own pace.</Text>
                     <View style={styles.focusAccent} />
                   </View>
+                  <Pressable onPress={() => setHomeTab("Business")} style={{ backgroundColor: C.surface, borderWidth: 1, borderColor: C.cyan, borderRadius: 15, padding: 17, marginBottom: 25 }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+                      <Text style={{ color: C.cyan, fontSize: 9, fontWeight: "700", letterSpacing: 1.8 }}>BUSINESS WORKSPACE</Text>
+                      <Text style={{ color: C.cyan, fontSize: 16 }}>→</Text>
+                    </View>
+                    <Text style={{ color: C.text, fontSize: 18, fontWeight: "600", marginBottom: 5 }}>Run your business from EYRA.</Text>
+                    <Text style={{ color: C.muted, fontSize: 11, lineHeight: 17 }}>{workspaces.filter(item => item.type === "business").length ? `${workspaces.filter(item => item.type === "business").length} business workspace${workspaces.filter(item => item.type === "business").length === 1 ? "" : "s"} available · Orders and operations` : "Set up your first business workspace and bring your operations together."}</Text>
+                  </Pressable>
                   <View style={styles.sectionHeader}>
                     <Text style={styles.sectionTitle}>Notifications</Text>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -844,6 +852,53 @@ export default function App() {
                   <Text style={styles.tabCopy}>An assistant designed to help you think, plan and execute across your workspaces.</Text>
                   <View style={styles.aiPanel}><Text style={styles.aiOrb}>E</Text><Text style={styles.emptyTitle}>AI is being prepared</Text><Text style={styles.emptyCopy}>The assistant interface is mapped out. Its connected capabilities will be added in a later build step.</Text></View>
                 </View>
+              ) : homeTab === "Business" ? (
+                <View style={styles.tabPanel}>
+                  <Text style={styles.eyebrow}>BUSINESS OPERATIONS</Text>
+                  <Text style={styles.tabTitle}>Business</Text>
+                  <Text style={styles.tabCopy}>Manage your businesses independently from your personal workspace.</Text>
+                  <View style={styles.infoCard}>
+                    <Text style={styles.infoTitle}>M&M Luxe House</Text>
+                    <Text style={styles.infoCopy}>Your store is the first planned EYRA business connection. The secure data connection is not active yet; store orders and catalogue will only appear after the server-side pairing is completed.</Text>
+                    <Pressable onPress={() => void Linking.openURL("https://mmluxe.co.ke")} style={[styles.eventButton, { marginTop: 13 }]}><Text style={styles.eventButtonText}>Open M&M Luxe House</Text></Pressable>
+                  </View>
+                  <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Your businesses</Text><Text style={styles.sectionMeta}>{workspaces.filter(item => item.type === "business").length} WORKSPACES</Text></View>
+                  {workspaces.filter(item => item.type === "business").length === 0 ? (
+                    <View style={styles.emptyCard}><Text style={styles.emptyTitle}>No business workspace yet</Text><Text style={styles.emptyCopy}>Create one for M&M Luxe House. It will keep business records separate from your personal data.</Text></View>
+                  ) : workspaces.filter(item => item.type === "business").map(item => (
+                    <Pressable key={item.id} onPress={() => void openBusinessWorkspace(item)} style={styles.workspaceStrip}>
+                      <View style={styles.workspaceIcon}><Text style={styles.workspaceIconText}>B</Text></View>
+                      <View style={styles.workspaceDetails}><Text style={styles.workspaceTitle}>{item.name}</Text><Text style={styles.workspaceSub}>{item.role === "owner" ? "Owner" : item.role || "Member"} · {item.settings?.currency || "KES"}</Text></View>
+                      <Text style={styles.activeLabel}>OPEN →</Text>
+                    </Pressable>
+                  ))}
+                  <View style={styles.eventComposer}>
+                    <Text style={styles.formLabel}>CREATE BUSINESS WORKSPACE</Text>
+                    <TextInput value={businessWorkspaceName} onChangeText={setBusinessWorkspaceName} placeholder="Business name" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} />
+                    <Pressable disabled={busy || businessWorkspaceName.trim().length < 2} onPress={async () => {
+                      if (!accessToken) return;
+                      await run(async () => {
+                        const result = await workspaceApi.create(accessToken, businessWorkspaceName.trim());
+                        setWorkspaces(current => [...current, result.workspace]);
+                        setBusinessWorkspaceName("");
+                        message(result.workspace.name + " workspace created.");
+                      });
+                    }} style={[styles.eventButton, (busy || businessWorkspaceName.trim().length < 2) && { opacity: 0.45 }]}><Text style={styles.eventButtonText}>Create workspace</Text></Pressable>
+                  </View>
+                </View>
+              ) : homeTab === "More" ? (
+                <View style={styles.tabPanel}>
+                  <Text style={styles.eyebrow}>YOUR EYRA TOOLS</Text>
+                  <Text style={styles.tabTitle}>More</Text>
+                  <Text style={styles.tabCopy}>Additional personal tools and account controls.</Text>
+                  {(["Projects", "Notes", "AI", "Workspace"] as HomeTab[]).map(item => (
+                    <Pressable key={item} onPress={() => setHomeTab(item)} style={styles.workspaceStrip}>
+                      <View style={styles.workspaceIcon}><Text style={styles.workspaceIconText}>{item.charAt(0)}</Text></View>
+                      <View style={styles.workspaceDetails}><Text style={styles.workspaceTitle}>{item}</Text><Text style={styles.workspaceSub}>{item === "Workspace" ? "Account and workspace management" : item === "AI" ? "EYRA assistant" : `Open ${item.toLowerCase()}`}</Text></View>
+                      <Text style={styles.activeLabel}>OPEN →</Text>
+                    </Pressable>
+                  ))}
+                </View>
               ) : (
                 <View style={styles.tabPanel}>
                   <Text style={styles.eyebrow}>YOUR EYRA ACCOUNT</Text>
@@ -886,7 +941,7 @@ export default function App() {
               )}
 
               <View style={styles.bottomNav}>
-                {(["Home", "Planner", "Tasks", "Projects", "Notes", "AI", "Workspace"] as HomeTab[]).map(tab => (
+                {(["Home", "Planner", "Tasks", "Business", "More"] as HomeTab[]).map(tab => (
                   <Pressable key={tab} onPress={() => setHomeTab(tab)} style={styles.navItem}>
                     <View style={[styles.navIndicator, homeTab === tab && styles.navIndicatorActive]} />
                     <Text style={[styles.navLabel, homeTab === tab && styles.navLabelActive]}>{tab}</Text>
