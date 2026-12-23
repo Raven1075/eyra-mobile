@@ -14,7 +14,7 @@ import {
   View
 } from "react-native";
 import { StatusBar as ExpoStatusBar } from "expo-status-bar";
-import { authApi, personalApi, notificationsApi, workspaceApi, ordersApi, type EyraWorkspace, type EyraOrder, type AuthUser, type PersonalTask, type PersonalEvent, type PersonalReminder, type PersonalNote, type PersonalProject, type PersonalRoutine, type PersonalRoutineAnalytics, type EyraNotification } from "./src/api/client";
+import { authApi, personalApi, notificationsApi, workspaceApi, ordersApi, storeIntegrationApi, type EyraWorkspace, type EyraOrder, type MmluxeStoreCatalogue, type AuthUser, type PersonalTask, type PersonalEvent, type PersonalReminder, type PersonalNote, type PersonalProject, type PersonalRoutine, type PersonalRoutineAnalytics, type EyraNotification } from "./src/api/client";
 import { clearSession, readSession, saveSession } from "./src/auth/session";
 
 type Screen = "login" | "register" | "forgot" | "reset" | "verify" | "home";
@@ -81,6 +81,7 @@ export default function App() {
   const [businessWorkspaceName, setBusinessWorkspaceName] = useState("");
   const [activeBusinessWorkspace, setActiveBusinessWorkspace] = useState<EyraWorkspace | null>(null);
   const [businessOrders, setBusinessOrders] = useState<EyraOrder[]>([]);
+  const [storeCatalogue, setStoreCatalogue] = useState<MmluxeStoreCatalogue | null>(null);
   const [tasks, setTasks] = useState<PersonalTask[]>([]);
   const [taskTitle, setTaskTitle] = useState("");
   const [selectedTaskProjectId, setSelectedTaskProjectId] = useState<string | null>(null);
@@ -224,6 +225,23 @@ export default function App() {
     return () => subscription.remove();
   }, []);
 
+
+  async function connectMmluxeStore() {
+    if (!accessToken) return;
+    await run(async () => {
+      let businessWorkspace = workspaces.find(item => item.type === "business" && item.name.trim().toLowerCase() === "m&m luxe house");
+      if (!businessWorkspace) {
+        const created = await workspaceApi.create(accessToken, "M&M Luxe House");
+        businessWorkspace = created.workspace;
+        setWorkspaces(current => [...current, created.workspace]);
+      }
+      const result = await storeIntegrationApi.catalogue(accessToken, businessWorkspace.id);
+      setStoreCatalogue(result);
+      setActiveBusinessWorkspace(businessWorkspace);
+      setHomeTab("Business");
+      message(`${result.products.length} live products loaded from M&M Luxe House.`);
+    });
+  }
 
   async function openBusinessWorkspace(workspace: EyraWorkspace) {
     if (!accessToken) return;
@@ -633,6 +651,19 @@ export default function App() {
                   <Text style={styles.eyebrow}>BUSINESS OVERVIEW</Text>
                   <Text style={styles.tabTitle}>{activeBusinessWorkspace.name}</Text>
                   <Text style={styles.tabCopy}>A live view of orders in this business workspace.</Text>
+                  {storeCatalogue ? (
+                    <View style={styles.infoCard}>
+                      <Text style={styles.infoTitle}>M&M Luxe House · Catalogue connected</Text>
+                      <Text style={styles.infoCopy}>{storeCatalogue.products.length} live products across {storeCatalogue.categories.length} categories. Last refreshed {new Date(storeCatalogue.syncedAt).toLocaleString()}.</Text>
+                      {storeCatalogue.products.slice(0, 5).map(product => (
+                        <View key={String(product.id)} style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.line }}>
+                          <Text numberOfLines={1} style={{ color: C.text, fontSize: 11, flex: 1, marginRight: 10 }}>{product.name}</Text>
+                          <Text style={{ color: C.silver, fontSize: 11 }}>KES {Number(product.price || 0).toLocaleString()}</Text>
+                        </View>
+                      ))}
+                      <Pressable onPress={() => void connectMmluxeStore()} style={{ alignSelf: "flex-start", paddingTop: 9 }}><Text style={styles.textActionLabel}>Refresh store catalogue →</Text></Pressable>
+                    </View>
+                  ) : null}
                   <View style={{ flexDirection: "row", gap: 9, marginBottom: 22 }}>
                     <View style={{ flex: 1, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 13 }}>
                       <Text style={{ color: C.silver, fontSize: 21, fontWeight: "600" }}>{businessOrders.length}</Text>
@@ -859,8 +890,9 @@ export default function App() {
                   <Text style={styles.tabCopy}>Manage your businesses independently from your personal workspace.</Text>
                   <View style={styles.infoCard}>
                     <Text style={styles.infoTitle}>M&M Luxe House</Text>
-                    <Text style={styles.infoCopy}>Your store is the first planned EYRA business connection. The secure data connection is not active yet; store orders and catalogue will only appear after the server-side pairing is completed.</Text>
-                    <Pressable onPress={() => void Linking.openURL("https://mmluxe.co.ke")} style={[styles.eventButton, { marginTop: 13 }]}><Text style={styles.eventButtonText}>Open M&M Luxe House</Text></Pressable>
+                    <Text style={styles.infoCopy}>{storeCatalogue ? `${storeCatalogue.products.length} live products are connected.` : "Connect the live store catalogue to this EYRA business workspace. Storefront checkout and payments remain on M&M Luxe House."}</Text>
+                    <ActionButton title={storeCatalogue ? "Refresh store connection" : "Connect M&M Luxe House"} onPress={connectMmluxeStore} busy={busy} />
+                    <ActionButton title="Open storefront" onPress={() => void Linking.openURL("https://mmluxe.co.ke")} secondary />
                   </View>
                   <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Your businesses</Text><Text style={styles.sectionMeta}>{workspaces.filter(item => item.type === "business").length} WORKSPACES</Text></View>
                   {workspaces.filter(item => item.type === "business").length === 0 ? (
