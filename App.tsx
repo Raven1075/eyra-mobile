@@ -33,6 +33,28 @@ const C = {
   success: "#55B895"
 };
 
+type FieldProps = { label: string; value: string; onChangeText: (value: string) => void; placeholder: string; secure?: boolean; keyboardType?: "default" | "email-address"; showPassword?: boolean; onTogglePassword?: () => void };
+
+function Field({ label, value, onChangeText, placeholder, secure = false, keyboardType = "default", showPassword = false, onTogglePassword }: FieldProps) {
+  return (
+    <View style={styles.fieldWrap}>
+      <Text style={styles.label}>{label}</Text>
+      <View style={styles.inputShell}>
+        <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor="#68737C" secureTextEntry={secure} keyboardType={keyboardType} autoCapitalize="none" autoCorrect={false} style={styles.input} selectionColor={C.cyan} />
+        {onTogglePassword ? <Pressable onPress={onTogglePassword} hitSlop={10}><Text style={styles.inputAction}>{showPassword ? "HIDE" : "SHOW"}</Text></Pressable> : null}
+      </View>
+    </View>
+  );
+}
+
+function ActionButton({ title, onPress, secondary = false, busy = false }: { title: string; onPress: () => void; secondary?: boolean; busy?: boolean }) {
+  return (
+    <Pressable onPress={onPress} disabled={busy} style={({ pressed }) => [styles.button, secondary && styles.secondaryButton, pressed && { opacity: 0.78 }, busy && { opacity: 0.6 }]}>
+      {busy && !secondary ? <ActivityIndicator color={C.bg} /> : <Text style={[styles.buttonText, secondary && styles.secondaryButtonText]}>{title}</Text>}
+    </Pressable>
+  );
+}
+
 export default function App() {
   const [screen, setScreen] = useState<Screen>("login");
   const [name, setName] = useState("");
@@ -479,65 +501,6 @@ export default function App() {
     });
   }
 
-  const Field = ({
-    label, value, onChangeText, placeholder, secure = false, keyboardType = "default"
-  }: {
-    label: string;
-    value: string;
-    onChangeText: (value: string) => void;
-    placeholder: string;
-    secure?: boolean;
-    keyboardType?: "default" | "email-address";
-  }) => (
-    <View style={styles.fieldWrap}>
-      <Text style={styles.label}>{label}</Text>
-      <View style={styles.inputShell}>
-        <TextInput
-          value={value}
-          onChangeText={onChangeText}
-          placeholder={placeholder}
-          placeholderTextColor="#68737C"
-          secureTextEntry={secure}
-          keyboardType={keyboardType}
-          autoCapitalize="none"
-          autoCorrect={false}
-          style={styles.input}
-          selectionColor={C.cyan}
-        />
-        {secure ? (
-          <Pressable onPress={() => setShowPassword(v => !v)} hitSlop={10}>
-            <Text style={styles.inputAction}>{showPassword ? "HIDE" : "SHOW"}</Text>
-          </Pressable>
-        ) : null}
-      </View>
-    </View>
-  );
-
-  const Button = ({
-    title, onPress, secondary = false
-  }: { title: string; onPress: () => void; secondary?: boolean }) => (
-    <Pressable
-      onPress={onPress}
-      disabled={busy}
-      style={({ pressed }) => [
-        styles.button,
-        secondary && styles.secondaryButton,
-        pressed && { opacity: 0.78 },
-        busy && { opacity: 0.6 }
-      ]}
-    >
-      {busy && !secondary ? <ActivityIndicator color={C.bg} /> : (
-        <Text style={[styles.buttonText, secondary && styles.secondaryButtonText]}>{title}</Text>
-      )}
-    </Pressable>
-  );
-
-  const Link = ({ title, onPress }: { title: string; onPress: () => void }) => (
-    <Pressable onPress={onPress} hitSlop={8}>
-      <Text style={styles.link}>{title}</Text>
-    </Pressable>
-  );
-
   const title =
     screen === "login" ? "Welcome back." :
     screen === "register" ? "Create your account." :
@@ -717,7 +680,7 @@ export default function App() {
                   <View style={styles.workspaceStrip}><View style={styles.workspaceIcon}><Text style={styles.workspaceIconText}>P</Text></View><View style={styles.workspaceDetails}><Text style={styles.workspaceTitle}>Personal</Text><Text style={styles.workspaceSub}>Current workspace</Text></View><Text style={styles.activeLabel}>ACTIVE</Text></View>
                   <View style={styles.infoCard}><Text style={styles.infoTitle}>Business workspaces</Text><Text style={styles.infoCopy}>Your business workspace setup will be added here. Your personal space remains separate.</Text></View>
                   <Text style={styles.accountEmail}>{user?.email}</Text>
-                  <Button title="Sign out" onPress={signOut} secondary />
+                  <ActionButton busy={busy} title="Sign out" onPress={signOut} secondary />
                 </View>
               )}
 
@@ -757,7 +720,7 @@ export default function App() {
                     <Text style={styles.label}>PASSWORD</Text>
                     <Link title="Forgot password?" onPress={() => go("forgot")} />
                   </View>
-                  <Field label="" value={password} onChangeText={setPassword} placeholder="Enter your password" secure={!showPassword} />
+                  <Field label="" value={password} onChangeText={setPassword} placeholder="Enter your password" secure={!showPassword} showPassword={showPassword} onTogglePassword={() => setShowPassword(v => !v)} />
                   <Button title="Sign in" onPress={signIn} />
                   <View style={styles.switchRow}>
                     <Text style={styles.switchText}>New to EYRA? </Text>
@@ -768,7 +731,7 @@ export default function App() {
 
               {screen === "register" ? (
                 <>
-                  <Field label="PASSWORD" value={password} onChangeText={setPassword} placeholder="At least 12 characters" secure={!showPassword} />
+                  <Field label="PASSWORD" value={password} onChangeText={setPassword} placeholder="At least 12 characters" secure={!showPassword} showPassword={showPassword} onTogglePassword={() => setShowPassword(v => !v)} />
                   <Text style={styles.helper}>Use at least 12 characters.</Text>
                   <Button title="Create account" onPress={register} />
                   <View style={styles.switchRow}>
@@ -787,7 +750,7 @@ export default function App() {
 
               {screen === "reset" ? (
                 <>
-                  <Field label="NEW PASSWORD" value={password} onChangeText={setPassword} placeholder="At least 12 characters" secure={!showPassword} />
+                  <Field label="NEW PASSWORD" value={password} onChangeText={setPassword} placeholder="At least 12 characters" secure={!showPassword} showPassword={showPassword} onTogglePassword={() => setShowPassword(v => !v)} />
                   <Button title="Update password" onPress={reset} />
                 </>
               ) : null}
