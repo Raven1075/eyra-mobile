@@ -14,7 +14,7 @@ import {
   View
 } from "react-native";
 import { StatusBar as ExpoStatusBar } from "expo-status-bar";
-import { authApi, personalApi, notificationsApi, workspaceApi, ordersApi, storeIntegrationApi, type EyraWorkspace, type EyraOrder, type MmluxeStoreOrder, type MmluxeStoreCatalogue, type AuthUser, type PersonalTask, type PersonalEvent, type PersonalReminder, type PersonalNote, type PersonalProject, type PersonalRoutine, type PersonalRoutineAnalytics, type EyraNotification } from "./src/api/client";
+import { authApi, personalApi, notificationsApi, workspaceApi, ordersApi, storeIntegrationApi, type EyraWorkspace, type EyraOrder, type MmluxeStoreOrder, type MmluxeStoreCatalogue, type MmluxeStoreOverview, type AuthUser, type PersonalTask, type PersonalEvent, type PersonalReminder, type PersonalNote, type PersonalProject, type PersonalRoutine, type PersonalRoutineAnalytics, type EyraNotification } from "./src/api/client";
 import { clearSession, readSession, saveSession } from "./src/auth/session";
 
 type Screen = "login" | "register" | "forgot" | "reset" | "verify" | "home";
@@ -82,6 +82,7 @@ export default function App() {
   const [activeBusinessWorkspace, setActiveBusinessWorkspace] = useState<EyraWorkspace | null>(null);
   const [businessOrders, setBusinessOrders] = useState<Array<EyraOrder | (MmluxeStoreOrder & { _id: string })>>([]);
   const [storeCatalogue, setStoreCatalogue] = useState<MmluxeStoreCatalogue | null>(null);
+  const [storeOverview, setStoreOverview] = useState<MmluxeStoreOverview | null>(null);
   const [tasks, setTasks] = useState<PersonalTask[]>([]);
   const [taskTitle, setTaskTitle] = useState("");
   const [selectedTaskProjectId, setSelectedTaskProjectId] = useState<string | null>(null);
@@ -235,11 +236,13 @@ export default function App() {
         businessWorkspace = created.workspace;
         setWorkspaces(current => [...current, created.workspace]);
       }
-      const [catalogue, orders] = await Promise.all([
+      const [catalogue, orders, overview] = await Promise.all([
         storeIntegrationApi.catalogue(accessToken, businessWorkspace.id),
-        storeIntegrationApi.orders(accessToken, businessWorkspace.id)
+        storeIntegrationApi.orders(accessToken, businessWorkspace.id),
+        storeIntegrationApi.overview(accessToken, businessWorkspace.id)
       ]);
       setStoreCatalogue(catalogue);
+      setStoreOverview(overview);
       setBusinessOrders(orders.orders.map(order => ({ ...order, _id: order.id })));
       setActiveBusinessWorkspace(businessWorkspace);
       setHomeTab("Business");
@@ -251,13 +254,17 @@ export default function App() {
     if (!accessToken) return;
     await run(async () => {
       if (workspace.name.trim().toLowerCase() === "m&m luxe house") {
-        const [catalogue, orders] = await Promise.all([
+        const [catalogue, orders, overview] = await Promise.all([
           storeIntegrationApi.catalogue(accessToken, workspace.id),
-          storeIntegrationApi.orders(accessToken, workspace.id)
+          storeIntegrationApi.orders(accessToken, workspace.id),
+          storeIntegrationApi.overview(accessToken, workspace.id)
         ]);
         setStoreCatalogue(catalogue);
+        setStoreOverview(overview);
         setBusinessOrders(orders.orders.map(order => ({ ...order, _id: order.id })));
       } else {
+        setStoreOverview(null);
+        setStoreCatalogue(null);
         const result = await ordersApi.list(accessToken, workspace.id);
         setBusinessOrders(result.orders);
       }
@@ -603,6 +610,7 @@ export default function App() {
       setActiveBusinessWorkspace(null);
       setBusinessOrders([]);
       setStoreCatalogue(null);
+      setStoreOverview(null);
       setHomeTab("Home");
       setTasks([]);
       setTaskTitle("");
@@ -669,6 +677,34 @@ export default function App() {
                   <Text style={styles.eyebrow}>BUSINESS OVERVIEW</Text>
                   <Text style={styles.tabTitle}>{activeBusinessWorkspace.name}</Text>
                   <Text style={styles.tabCopy}>A live view of orders in this business workspace.</Text>
+                  {storeOverview ? (
+                    <View style={{ gap: 9, marginBottom: 18 }}>
+                      <View style={{ flexDirection: "row", gap: 9 }}>
+                        <View style={{ flex: 1, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 13 }}>
+                          <Text style={{ color: C.silver, fontSize: 20, fontWeight: "600" }}>KES {Number(storeOverview.totals.sales || 0).toLocaleString()}</Text>
+                          <Text style={{ color: C.muted, fontSize: 9, letterSpacing: 0.8, marginTop: 5 }}>TOTAL SALES</Text>
+                        </View>
+                        <View style={{ flex: 1, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 13 }}>
+                          <Text style={{ color: C.silver, fontSize: 20, fontWeight: "600" }}>{storeOverview.totals.activeOrders}</Text>
+                          <Text style={{ color: C.muted, fontSize: 9, letterSpacing: 0.8, marginTop: 5 }}>ACTIVE ORDERS</Text>
+                        </View>
+                      </View>
+                      <View style={{ flexDirection: "row", gap: 9 }}>
+                        <View style={{ flex: 1, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 13 }}>
+                          <Text style={{ color: C.silver, fontSize: 20, fontWeight: "600" }}>KES {Number(storeOverview.totals.paidSales || 0).toLocaleString()}</Text>
+                          <Text style={{ color: C.muted, fontSize: 9, letterSpacing: 0.8, marginTop: 5 }}>PAID SALES</Text>
+                        </View>
+                        <View style={{ flex: 1, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 13 }}>
+                          <Text style={{ color: C.silver, fontSize: 20, fontWeight: "600" }}>{storeOverview.totals.unpaidOrders}</Text>
+                          <Text style={{ color: C.muted, fontSize: 9, letterSpacing: 0.8, marginTop: 5 }}>UNPAID ORDERS</Text>
+                        </View>
+                      </View>
+                      <View style={styles.infoCard}>
+                        <Text style={styles.infoTitle}>Today · {storeOverview.today.orders} orders</Text>
+                        <Text style={styles.infoCopy}>KES {Number(storeOverview.today.sales || 0).toLocaleString()} in sales · {storeOverview.totals.orders} orders overall. Updated {new Date(storeOverview.syncedAt).toLocaleTimeString()}.</Text>
+                      </View>
+                    </View>
+                  ) : null}
                   {storeCatalogue ? (
                     <View style={styles.infoCard}>
                       <Text style={styles.infoTitle}>M&M Luxe House · Catalogue connected</Text>
