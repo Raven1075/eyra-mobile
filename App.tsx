@@ -14,7 +14,7 @@ import {
   View
 } from "react-native";
 import { StatusBar as ExpoStatusBar } from "expo-status-bar";
-import { authApi, personalApi, type AuthUser, type PersonalTask, type PersonalEvent, type PersonalReminder, type PersonalNote, type PersonalProject, type PersonalRoutine, type PersonalRoutineAnalytics } from "./src/api/client";
+import { authApi, personalApi, notificationsApi, type AuthUser, type PersonalTask, type PersonalEvent, type PersonalReminder, type PersonalNote, type PersonalProject, type PersonalRoutine, type PersonalRoutineAnalytics, type EyraNotification } from "./src/api/client";
 import { clearSession, readSession, saveSession } from "./src/auth/session";
 
 type Screen = "login" | "register" | "forgot" | "reset" | "verify" | "home";
@@ -93,7 +93,7 @@ export default function App() {
   const [eventDate, setEventDate] = useState(new Date().toISOString().slice(0, 10));
   const [eventStart, setEventStart] = useState("09:00");
   const [eventEnd, setEventEnd] = useState("10:00");
-  const [reminders, setReminders] = useState<PersonalReminder[]>([]);
+  const [reminders, setReminders] = useState<PersonalReminder[]>([]);\n  const [notifications, setNotifications] = useState<EyraNotification[]>([]);\n  const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [routines, setRoutines] = useState<PersonalRoutine[]>([]);
   const [routineAnalytics, setRoutineAnalytics] = useState<PersonalRoutineAnalytics[] | null>(null);
   const [routineHistoryId, setRoutineHistoryId] = useState<string | null>(null);
@@ -202,7 +202,41 @@ export default function App() {
     return () => subscription.remove();
   }, []);
 
-  function go(next: Screen) {
+
+  async function refreshNotifications() {
+    if (!accessToken || !workspaceId) return;
+    try {
+      const result = await notificationsApi.list(accessToken, workspaceId);
+      setNotifications(result.notifications);
+      setUnreadNotifications(result.unread);
+    } catch {
+      // Keep the last successfully loaded notification state.
+    }
+  }
+
+  async function markNotificationRead(notificationId: string) {
+    if (!accessToken || !workspaceId) return;
+    try {
+      await notificationsApi.markRead(accessToken, workspaceId, notificationId);
+      setNotifications(current => current.map(item => item._id === notificationId ? { ...item, readAt: new Date().toISOString() } : item));
+      setUnreadNotifications(current => Math.max(0, current - 1));
+    } catch (e) {
+      message(e instanceof Error ? e.message : "Could not update notification.", true);
+    }
+  }
+
+  async function markAllNotificationsRead() {
+    if (!accessToken || !workspaceId) return;
+    try {
+      await notificationsApi.markAllRead(accessToken, workspaceId);
+      const now = new Date().toISOString();
+      setNotifications(current => current.map(item => ({ ...item, readAt: item.readAt || now })));
+      setUnreadNotifications(0);
+    } catch (e) {
+      message(e instanceof Error ? e.message : "Could not update notifications.", true);
+    }
+  }
+\n  function go(next: Screen) {
     setError("");
     setNotice("");
     setPassword("");
@@ -611,7 +645,7 @@ export default function App() {
                     <Pressable onPress={addReminder} disabled={busy || !reminderTitle.trim()} style={[styles.eventButton, (busy || !reminderTitle.trim()) && { opacity: 0.45 }]}><Text style={styles.eventButtonText}>Save reminder</Text></Pressable>
                   </View>
                   {reminders.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>No reminders yet</Text><Text style={styles.emptyCopy}>Create a reminder to keep an important moment in view.</Text></View> : reminders.map(reminder => <View key={reminder._id} style={styles.reminderRow}><View style={styles.reminderDetails}><Text style={[styles.eventName, reminder.status !== "scheduled" && styles.reminderDone]}>{reminder.title}</Text><Text style={styles.eventTime}>{new Date(reminder.remindAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</Text><Text style={styles.reminderStatus}>{reminder.status.toUpperCase()}</Text></View>{reminder.status === "scheduled" ? <View style={styles.reminderActions}><Pressable onPress={() => setReminderStatus(reminder._id, "completed")} style={styles.reminderAction}><Text style={styles.reminderActionText}>Done</Text></Pressable><Pressable onPress={() => setReminderStatus(reminder._id, "dismissed")} style={styles.reminderAction}><Text style={styles.reminderDismissText}>Dismiss</Text></Pressable></View> : null}</View>)}
-                  <Text style={styles.reminderFootnote}>Reminders are saved in EYRA. Automatic push alerts are not enabled yet.</Text>
+                  <Text style={styles.reminderFootnote}>Due reminders are delivered to your EYRA notification inbox. Push alerts are a separate integration.</Text>
                   <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Routines</Text><Text style={styles.sectionMeta}>{routines.filter(item => item.isActive).length} ACTIVE</Text></View>
                   <View style={styles.eventComposer}>
                     <TextInput value={routineTitle} onChangeText={setRoutineTitle} placeholder="Routine name" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} />
