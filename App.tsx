@@ -1121,7 +1121,7 @@ export default function App() {
                   <Text style={styles.tabTitle}>Business</Text>
                   <Text style={styles.tabCopy}>Manage your businesses independently from your personal workspace.</Text>
                   {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
-                  {notice ? <Text accessibilityRole="status" style={styles.notice}>{notice}</Text> : null}
+                  {notice ? <Text accessibilityRole="text" style={styles.notice}>{notice}</Text> : null}
                   <View style={styles.infoCard}>
                     <Text style={styles.infoTitle}>M&M Luxe House</Text>
                     <Text style={styles.infoCopy}>{storeCatalogue ? `${storeCatalogue.products.length} live products are connected.` : "Connect the live store catalogue to this EYRA business workspace. Storefront checkout and payments remain on M&M Luxe House."}</Text>
