@@ -310,6 +310,23 @@ export default function App() {
     });
   }
 
+  async function toggleStoreCategory(category: NonNullable<MmluxeManagementCatalogue>["categories"][number]) {
+    if (!accessToken || !activeBusinessWorkspace || !managementCatalogue) return;
+    await run(async () => {
+      const result = await storeIntegrationApi.updateManagementCategory(accessToken, activeBusinessWorkspace.id, category.id, { active: !category.active });
+      setManagementCatalogue(current => current ? { ...current, categories: current.categories.map(item => item.id === category.id ? { ...item, active: result.category.active } : item) } : current);
+      message("Category " + (result.category.active ? "activated" : "deactivated") + ".");
+    });
+  }
+
+  async function toggleStoreBrand(brand: NonNullable<MmluxeManagementCatalogue>["brands"][number]) {
+    if (!accessToken || !activeBusinessWorkspace || !managementCatalogue) return;
+    await run(async () => {
+      const result = await storeIntegrationApi.updateManagementBrand(accessToken, activeBusinessWorkspace.id, brand.id, { active: !brand.active });
+      setManagementCatalogue(current => current ? { ...current, brands: current.brands.map(item => item.id === brand.id ? { ...item, active: result.brand.active } : item) } : current);
+      message("Brand " + (result.brand.active ? "activated" : "deactivated") + ".");
+    });
+  }
   async function createStoreBrand() {
     if (!accessToken || !activeBusinessWorkspace || !managementCatalogue || !newStoreBrand.trim()) return;
     await run(async () => {
@@ -1106,9 +1123,9 @@ export default function App() {
                         <Pressable onPress={createStoreBrand} disabled={busy || !newStoreBrand.trim()} style={[styles.eventButton, (busy || !newStoreBrand.trim()) && { opacity: 0.45 }]}><Text style={styles.eventButtonText}>Create brand</Text></Pressable>
                       </View>
                       <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Categories</Text><Text style={styles.sectionMeta}>{managementCatalogue.categories.length} TOTAL</Text></View>
-                      {managementCatalogue.categories.map(category => <View key={category.id} style={styles.workspaceStrip}><View style={styles.workspaceDetails}><Text style={styles.workspaceTitle}>{category.name}</Text><Text style={styles.workspaceSub}>{category.slug}</Text></View><Text style={styles.activeLabel}>{category.active ? "ACTIVE" : "INACTIVE"}</Text></View>)}
+                      {managementCatalogue.categories.map(category => <View key={category.id} style={styles.workspaceStrip}><View style={styles.workspaceDetails}><Text style={styles.workspaceTitle}>{category.name}</Text><Text style={styles.workspaceSub}>{category.slug}</Text></View><Pressable onPress={() => void toggleStoreCategory(category)} disabled={busy} style={styles.reminderAction}><Text style={styles.reminderActionText}>{category.active ? "Deactivate" : "Activate"}</Text></Pressable></View>)}
                       <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Brands</Text><Text style={styles.sectionMeta}>{managementCatalogue.brands.length} TOTAL</Text></View>
-                      {managementCatalogue.brands.map(brand => <View key={brand.id} style={styles.workspaceStrip}><View style={styles.workspaceDetails}><Text style={styles.workspaceTitle}>{brand.name}</Text><Text style={styles.workspaceSub}>{brand.category}</Text></View><Text style={styles.activeLabel}>{brand.active ? "ACTIVE" : "INACTIVE"}</Text></View>)}
+                      {managementCatalogue.brands.map(brand => <View key={brand.id} style={styles.workspaceStrip}><View style={styles.workspaceDetails}><Text style={styles.workspaceTitle}>{brand.name}</Text><Text style={styles.workspaceSub}>{brand.category}{brand.featured ? " · FEATURED" : ""}</Text></View><Pressable onPress={() => void toggleStoreBrand(brand)} disabled={busy} style={styles.reminderAction}><Text style={styles.reminderActionText}>{brand.active ? "Deactivate" : "Activate"}</Text></Pressable></View>)}
                       <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Products</Text><Text style={styles.sectionMeta}>{managementCatalogue.products.length} LOADED</Text></View>
                       {managementCatalogue.products.map(product => (
                         <View key={product.id} style={styles.projectCard}>
