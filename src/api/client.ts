@@ -332,6 +332,21 @@ export type MmluxeStoreOrders = {
 };
 
 
+export type MmluxeManagementProduct = {
+  id: string; legacyId: number; sku: string; name: string; slug: string; category: string;
+  categoryId: string; brand: string; brandId: string; price: number; salePrice: number | null;
+  available: boolean; image: string; images: string[]; colors: string[];
+  variants: Array<{ id: string; name: string; price: number | null; salePrice: number | null }>;
+  variationsEnabled: boolean; stockQuantity: number | null; updatedAt: string;
+};
+export type MmluxeManagementCatalogue = {
+  store: "M&M Luxe House"; connected: boolean; syncedAt: string;
+  products: MmluxeManagementProduct[];
+  categories: Array<{ id: string; name: string; slug: string; active: boolean; parentId: string | null }>;
+  brands: Array<{ id: string; name: string; slug: string; category: string; active: boolean; featured: boolean }>;
+  pagination: { page: number; limit: number; total: number; pages: number };
+};
+
 export type MmluxeStoreOverview = {
   store: "M&M Luxe House";
   connected: boolean;
@@ -343,6 +358,10 @@ export type MmluxeStoreOverview = {
 };
 
 export const storeIntegrationApi = {
+  managementCatalogue: (accessToken: string, workspaceId: string, search = "") =>
+    authenticatedRequest<MmluxeManagementCatalogue>(
+      `/api/v1/integrations/mmluxe/management/catalogue?limit=50${search ? `&search=${encodeURIComponent(search)}` : ""}`, accessToken, workspaceId
+    ),
   catalogue: (accessToken: string, workspaceId: string) =>
     authenticatedRequest<MmluxeStoreCatalogue>(
       "/api/v1/integrations/mmluxe/catalogue", accessToken, workspaceId
