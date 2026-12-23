@@ -55,6 +55,14 @@ function ActionButton({ title, onPress, secondary = false, busy = false }: { tit
   );
 }
 
+function Link({ title, onPress }: { title: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} hitSlop={8}>
+      <Text style={styles.link}>{title}</Text>
+    </Pressable>
+  );
+}
+
 export default function App() {
   const [screen, setScreen] = useState<Screen>("login");
   const [name, setName] = useState("");
