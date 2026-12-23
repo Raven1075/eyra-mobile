@@ -252,6 +252,22 @@ export default function App() {
     });
   }
 
+  async function updateMmluxeOrderStatus(nextStatus: string) {
+    if (!accessToken || !activeBusinessWorkspace || !selectedStoreOrder) return;
+    const current = selectedStoreOrder;
+    await run(async () => {
+      const result = await storeIntegrationApi.updateOrderStatus(
+        accessToken, activeBusinessWorkspace.id, current.id, nextStatus, current.status
+      );
+      const updated = { ...current, status: result.order.status, updatedAt: result.order.updatedAt };
+      setSelectedStoreOrder(updated);
+      setBusinessOrders(items => items.map(item =>
+        item._id === current.id && "items" in item ? { ...item, status: result.order.status, updatedAt: result.order.updatedAt } : item
+      ));
+      message(`Order ${current.orderNumber} moved to ${result.order.status}.`);
+    });
+  }
+
   async function openBusinessWorkspace(workspace: EyraWorkspace) {
     if (!accessToken) return;
     await run(async () => {
@@ -756,6 +772,19 @@ export default function App() {
                       <Text style={styles.infoCopy}>Delivery: KES {Number(selectedStoreOrder.delivery.fee || 0).toLocaleString()} · {selectedStoreOrder.delivery.locationName || selectedStoreOrder.delivery.method || "Delivery"}</Text>
                       <Text style={styles.infoTitle}>Total: {selectedStoreOrder.currency} {Number(selectedStoreOrder.total || 0).toLocaleString()}</Text>
                       <Text style={styles.infoCopy}>Status: {selectedStoreOrder.status.toUpperCase()} · Payment: {selectedStoreOrder.paymentStatus.toUpperCase()} ({selectedStoreOrder.paymentMethod || "—"})</Text>
+                      {(() => {
+                        const nextStatus: Record<string, string> = { new: "confirmed", confirmed: "processing", processing: "dispatched", dispatched: "delivered" };
+                        const next = nextStatus[selectedStoreOrder.status];
+                        const paymentBlocksFulfilment = ["processing", "dispatched", "delivered"].includes(next || "") &&
+                          selectedStoreOrder.paymentMethod === "paystack" && selectedStoreOrder.paymentStatus !== "paid";
+                        return next && !paymentBlocksFulfilment ? (
+                          <Pressable onPress={() => updateMmluxeOrderStatus(next)} style={{ backgroundColor: C.surface, borderWidth: 1, borderColor: C.cyan, borderRadius: 10, paddingVertical: 12, paddingHorizontal: 14, marginTop: 12, alignItems: "center" }}>
+                            <Text style={{ color: C.cyan, fontSize: 11, fontWeight: "700", letterSpacing: 0.6 }}>MOVE TO {next.toUpperCase()}</Text>
+                          </Pressable>
+                        ) : paymentBlocksFulfilment ? (
+                          <Text style={[styles.infoCopy, { marginTop: 8 }]}>Awaiting verified M-Pesa payment before fulfilment can continue.</Text>
+                        ) : null;
+                      })()}
                       {selectedStoreOrder.delivery.trackingReference ? <Text style={styles.infoCopy}>Tracking: {selectedStoreOrder.delivery.trackingReference}</Text> : null}
                       {selectedStoreOrder.delivery.trackingUrl ? <Pressable onPress={() => Linking.openURL(selectedStoreOrder.delivery.trackingUrl!)}><Text style={styles.textActionLabel}>Open tracking link →</Text></Pressable> : null}
                       <Text style={styles.infoCopy}>Placed {new Date(selectedStoreOrder.createdAt).toLocaleString()}</Text>
