@@ -197,18 +197,23 @@ export default function App() {
         businessWorkspace = created.workspace;
         setWorkspaces(current => [...current, created.workspace]);
       }
-      const [catalogue, orders, overview, management] = await Promise.all([
-        storeIntegrationApi.catalogue(token, businessWorkspace.id),
-        storeIntegrationApi.orders(token, businessWorkspace.id),
-        storeIntegrationApi.overview(token, businessWorkspace.id),
-        storeIntegrationApi.managementCatalogue(token, businessWorkspace.id)
-      ]);
-      setStoreCatalogue(catalogue);
-      setManagementCatalogue(management);
-      setStoreOverview(overview);
-      setBusinessOrders(orders.orders.map(order => ({ ...order, _id: order.id })));
+      // Activate the workspace independently of optional data panels so one
+      // failing endpoint cannot make the entire business workspace disappear.
       setActiveBusinessWorkspace(businessWorkspace);
       setHomeTab("Business");
+      const [catalogue, orders, overview, management] = await Promise.all([
+        storeIntegrationApi.catalogue(token, businessWorkspace.id).catch(() => null),
+        storeIntegrationApi.orders(token, businessWorkspace.id).catch(() => null),
+        storeIntegrationApi.overview(token, businessWorkspace.id).catch(() => null),
+        storeIntegrationApi.managementCatalogue(token, businessWorkspace.id).catch(() => null)
+      ]);
+      if (catalogue) setStoreCatalogue(catalogue);
+      if (orders) setBusinessOrders(orders.orders.map(order => ({ ...order, _id: order.id })));
+      if (overview) setStoreOverview(overview);
+      if (management) setManagementCatalogue(management);
+      if (!catalogue || !orders || !overview || !management) {
+        message("M&M Luxe House opened with partial data. Use Refresh to retry unavailable sections.", true);
+      }
     } catch (e) {
       message(e instanceof Error ? "M&M Luxe House could not be refreshed: " + e.message : "M&M Luxe House could not be refreshed.", true);
     }
@@ -276,20 +281,22 @@ export default function App() {
         businessWorkspace = created.workspace;
         setWorkspaces(current => [...current, created.workspace]);
       }
-      const [catalogue, orders, overview, management] = await Promise.all([
-        storeIntegrationApi.catalogue(accessToken, businessWorkspace.id),
-        storeIntegrationApi.orders(accessToken, businessWorkspace.id),
-        storeIntegrationApi.overview(accessToken, businessWorkspace.id),
-        storeIntegrationApi.managementCatalogue(accessToken, businessWorkspace.id)
-      ]);
-      setStoreCatalogue(catalogue);
-      setManagementCatalogue(management);
-      setStoreOverview(overview);
-      setSelectedStoreOrder(null);
-      setBusinessOrders(orders.orders.map(order => ({ ...order, _id: order.id })));
       setActiveBusinessWorkspace(businessWorkspace);
       setHomeTab("Business");
-      message(`${catalogue.products.length} live products and ${orders.orders.length} recent orders loaded from M&M Luxe House.`);
+      setSelectedStoreOrder(null);
+      const [catalogue, orders, overview, management] = await Promise.all([
+        storeIntegrationApi.catalogue(accessToken, businessWorkspace.id).catch(() => null),
+        storeIntegrationApi.orders(accessToken, businessWorkspace.id).catch(() => null),
+        storeIntegrationApi.overview(accessToken, businessWorkspace.id).catch(() => null),
+        storeIntegrationApi.managementCatalogue(accessToken, businessWorkspace.id).catch(() => null)
+      ]);
+      if (catalogue) setStoreCatalogue(catalogue);
+      if (orders) setBusinessOrders(orders.orders.map(order => ({ ...order, _id: order.id })));
+      if (overview) setStoreOverview(overview);
+      if (management) setManagementCatalogue(management);
+      message(catalogue && orders
+        ? `${catalogue.products.length} live products and ${orders.orders.length} recent orders loaded from M&M Luxe House.`
+        : "M&M Luxe House opened, but some store data could not be loaded.");
     });
   }
 
@@ -415,17 +422,22 @@ export default function App() {
     if (!accessToken) return;
     await run(async () => {
       if (workspace.name.trim().toLowerCase() === "m&m luxe house") {
-        const [catalogue, orders, overview, management] = await Promise.all([
-          storeIntegrationApi.catalogue(accessToken, workspace.id),
-          storeIntegrationApi.orders(accessToken, workspace.id),
-          storeIntegrationApi.overview(accessToken, workspace.id),
-          storeIntegrationApi.managementCatalogue(accessToken, workspace.id)
-        ]);
-        setStoreCatalogue(catalogue);
-        setManagementCatalogue(management);
-        setStoreOverview(overview);
+        setActiveBusinessWorkspace(workspace);
+        setHomeTab("Business");
         setSelectedStoreOrder(null);
-        setBusinessOrders(orders.orders.map(order => ({ ...order, _id: order.id })));
+        const [catalogue, orders, overview, management] = await Promise.all([
+          storeIntegrationApi.catalogue(accessToken, workspace.id).catch(() => null),
+          storeIntegrationApi.orders(accessToken, workspace.id).catch(() => null),
+          storeIntegrationApi.overview(accessToken, workspace.id).catch(() => null),
+          storeIntegrationApi.managementCatalogue(accessToken, workspace.id).catch(() => null)
+        ]);
+        if (catalogue) setStoreCatalogue(catalogue);
+        if (orders) setBusinessOrders(orders.orders.map(order => ({ ...order, _id: order.id })));
+        if (overview) setStoreOverview(overview);
+        if (management) setManagementCatalogue(management);
+        if (!catalogue || !orders || !overview || !management) {
+          message(workspace.name + " opened with partial data. Some sections could not refresh.", true);
+        }
       } else {
         setStoreOverview(null);
         setStoreCatalogue(null);
