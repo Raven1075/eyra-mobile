@@ -571,7 +571,7 @@ export default function App() {
   return (
     <SafeAreaView style={styles.safe}>
       <ExpoStatusBar style="light" />
-      <StatusBar barStyle="light-content" backgroundColor={C.bg} />
+      <StatusBar barStyle="light-content" />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
