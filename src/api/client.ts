@@ -258,6 +258,17 @@ export const personalApi = {
     authenticatedRequest<{ message: string }>(`/api/v1/personal/notes/${noteId}`, accessToken, workspaceId, { method: "DELETE" })
 };
 
+export type EyraWorkspace = { id: string; name: string; type: "personal" | "business"; role?: string; settings?: { currency?: string; timezone?: string } };
+
+export const workspaceApi = {
+  list: (accessToken: string) =>
+    authenticatedRequest<{ workspaces: EyraWorkspace[] }>("/api/v1/workspaces", accessToken),
+  create: (accessToken: string, name: string, currency = "KES", timezone = "Africa/Nairobi") =>
+    authenticatedRequest<{ workspace: EyraWorkspace }>("/api/v1/workspaces", accessToken, undefined, {
+      method: "POST", body: JSON.stringify({ name, currency, timezone })
+    })
+};
+
 export type EyraNotification = {
   _id: string;
   category: "orders" | "payments" | "inventory" | "delivery" | "workspace" | "personal";
