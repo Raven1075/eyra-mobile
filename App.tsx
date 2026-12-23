@@ -1002,17 +1002,19 @@ export default function App() {
                   <Text style={styles.eyebrow}>BUSINESS OPERATIONS</Text>
                   <Text style={styles.tabTitle}>Business</Text>
                   <Text style={styles.tabCopy}>Manage your businesses independently from your personal workspace.</Text>
+                  {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+                  {notice ? <Text accessibilityRole="status" style={styles.notice}>{notice}</Text> : null}
                   <View style={styles.infoCard}>
                     <Text style={styles.infoTitle}>M&M Luxe House</Text>
                     <Text style={styles.infoCopy}>{storeCatalogue ? `${storeCatalogue.products.length} live products are connected.` : "Connect the live store catalogue to this EYRA business workspace. Storefront checkout and payments remain on M&M Luxe House."}</Text>
                     <ActionButton title={storeCatalogue ? "Refresh store connection" : "Connect M&M Luxe House"} onPress={connectMmluxeStore} busy={busy} />
-                    <ActionButton title="Open storefront" onPress={() => void Linking.openURL("https://mmluxe.co.ke")} secondary />
+                    <ActionButton title="Open storefront" onPress={() => void run(async () => { await Linking.openURL("https://mmluxe.co.ke"); })} secondary />
                   </View>
                   <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Your businesses</Text><Text style={styles.sectionMeta}>{workspaces.filter(item => item.type === "business").length} WORKSPACES</Text></View>
                   {workspaces.filter(item => item.type === "business").length === 0 ? (
                     <View style={styles.emptyCard}><Text style={styles.emptyTitle}>No business workspace yet</Text><Text style={styles.emptyCopy}>Create one for M&M Luxe House. It will keep business records separate from your personal data.</Text></View>
                   ) : workspaces.filter(item => item.type === "business").map(item => (
-                    <Pressable key={item.id} onPress={() => void openBusinessWorkspace(item)} style={styles.workspaceStrip}>
+                    <Pressable key={item.id} disabled={busy} onPress={() => void openBusinessWorkspace(item)} style={[styles.workspaceStrip, busy && { opacity: 0.65 }]}>
                       <View style={styles.workspaceIcon}><Text style={styles.workspaceIconText}>B</Text></View>
                       <View style={styles.workspaceDetails}><Text style={styles.workspaceTitle}>{item.name}</Text><Text style={styles.workspaceSub}>{item.role === "owner" ? "Owner" : item.role || "Member"} · {item.settings?.currency || "KES"}</Text></View>
                       <Text style={styles.activeLabel}>OPEN →</Text>
