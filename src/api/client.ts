@@ -255,3 +255,29 @@ export const personalApi = {
   deleteNote: (accessToken: string, workspaceId: string, noteId: string) =>
     authenticatedRequest<{ message: string }>(`/api/v1/personal/notes/${noteId}`, accessToken, workspaceId, { method: "DELETE" })
 };
+
+export type EyraNotification = {
+  _id: string;
+  category: "orders" | "payments" | "inventory" | "delivery" | "workspace" | "personal";
+  type: string;
+  title: string;
+  body: string;
+  data?: Record<string, unknown>;
+  readAt?: string | null;
+  createdAt: string;
+};
+
+export const notificationsApi = {
+  list: (accessToken: string, workspaceId: string) =>
+    authenticatedRequest<{ notifications: EyraNotification[]; unread: number }>(
+      "/api/v1/notifications?limit=30", accessToken, workspaceId
+    ),
+  markRead: (accessToken: string, workspaceId: string, notificationId: string) =>
+    authenticatedRequest<{ notification: EyraNotification }>(
+      `/api/v1/notifications/${notificationId}/read`, accessToken, workspaceId, { method: "PATCH" }
+    ),
+  markAllRead: (accessToken: string, workspaceId: string) =>
+    authenticatedRequest<{ updated: number }>(
+      "/api/v1/notifications/read-all", accessToken, workspaceId, { method: "POST", body: JSON.stringify({}) }
+    )
+};
