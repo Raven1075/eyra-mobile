@@ -84,6 +84,8 @@ export default function App() {
   const [businessOrders, setBusinessOrders] = useState<Array<EyraOrder | (MmluxeStoreOrder & { _id: string })>>([]);
   const [storeCatalogue, setStoreCatalogue] = useState<MmluxeStoreCatalogue | null>(null);
   const [managementCatalogue, setManagementCatalogue] = useState<MmluxeManagementCatalogue | null>(null);
+  const [storeCatalogueSearch, setStoreCatalogueSearch] = useState("");
+  const [storeCataloguePage, setStoreCataloguePage] = useState(1);
   const [editingStoreProductId, setEditingStoreProductId] = useState<string | null>(null);
   const [storeProductName, setStoreProductName] = useState("");
   const [storeProductPrice, setStoreProductPrice] = useState("");
@@ -264,6 +266,34 @@ export default function App() {
     });
   }
 
+  async function searchStoreCatalogue() {
+    if (!accessToken || !activeBusinessWorkspace) return;
+    await run(async () => {
+      const result = await storeIntegrationApi.managementCatalogue(accessToken, activeBusinessWorkspace.id, storeCatalogueSearch.trim(), 1, 50);
+      setManagementCatalogue(result);
+      setStoreCataloguePage(1);
+      message(result.pagination.total + " matching products found.");
+    });
+  }
+
+  async function loadMoreStoreProducts() {
+    if (!accessToken || !activeBusinessWorkspace || !managementCatalogue || storeCataloguePage >= managementCatalogue.pagination.pages) return;
+    await run(async () => {
+      const nextPage = storeCataloguePage + 1;
+      const result = await storeIntegrationApi.managementCatalogue(accessToken, activeBusinessWorkspace.id, storeCatalogueSearch.trim(), nextPage, 50);
+      setManagementCatalogue(current => current ? { ...result, products: [...current.products, ...result.products] } : result);
+      setStoreCataloguePage(nextPage);
+    });
+  }
+
+  async function toggleStoreProductAvailability(product: NonNullable<MmluxeManagementCatalogue>["products"][number]) {
+    if (!accessToken || !activeBusinessWorkspace || !managementCatalogue) return;
+    await run(async () => {
+      const result = await storeIntegrationApi.updateManagementProduct(accessToken, activeBusinessWorkspace.id, product.id, { available: !product.available });
+      setManagementCatalogue(current => current ? { ...current, products: current.products.map(item => item.id === product.id ? { ...item, available: result.product.available } : item) } : current);
+      message("Product " + (result.product.available ? "published" : "hidden") + ".");
+    });
+  }
   function beginStoreProductEdit(product: NonNullable<MmluxeManagementCatalogue>["products"][number]) {
     setEditingStoreProductId(product.id);
     setStoreProductName(product.name);
