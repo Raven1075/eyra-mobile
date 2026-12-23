@@ -93,7 +93,8 @@ export default function App() {
   const [eventDate, setEventDate] = useState(new Date().toISOString().slice(0, 10));
   const [eventStart, setEventStart] = useState("09:00");
   const [eventEnd, setEventEnd] = useState("10:00");
-  const [reminders, setReminders] = useState<PersonalReminder[]>([]);\n  const [notifications, setNotifications] = useState<EyraNotification[]>([]);\n  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [reminders, setReminders] = useState<PersonalReminder[]>([]);
+  const [notifications, setNotifications] = useState<EyraNotification[]>([]);\n  const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [routines, setRoutines] = useState<PersonalRoutine[]>([]);
   const [routineAnalytics, setRoutineAnalytics] = useState<PersonalRoutineAnalytics[] | null>(null);
   const [routineHistoryId, setRoutineHistoryId] = useState<string | null>(null);
