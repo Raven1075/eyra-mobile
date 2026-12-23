@@ -1269,29 +1269,6 @@ export default function App() {
                 </View>
               )}
 
-              <View style={styles.bottomNav}>
-                {([
-                  { tab: "Business" as HomeTab, label: "Business", glyph: "▦" },
-                  { tab: "Planner" as HomeTab, label: "Plan", glyph: "◷" },
-                  { tab: "Tasks" as HomeTab, label: "Tasks", glyph: "✓" },
-                  { tab: "More" as HomeTab, label: "Tools", glyph: "⌘" },
-                  { tab: "Workspace" as HomeTab, label: "Account", glyph: "◉" }
-                ]).map(item => {
-                  const active = homeTab === item.tab;
-                  return (
-                    <Pressable
-                      key={item.tab}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: active }}
-                      onPress={() => setHomeTab(item.tab)}
-                      style={({ pressed }) => [styles.navItem, active && styles.navItemActive, pressed && styles.navItemPressed]}
-                    >
-                      <Text style={[styles.navGlyph, active && styles.navGlyphActive]}>{item.glyph}</Text>
-                      <Text style={[styles.navLabel, active && styles.navLabelActive]}>{item.label}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
             </View>
           ) : (
             <View style={styles.content}>
@@ -1376,6 +1353,10 @@ export default function App() {
             <Text style={styles.footerText}>EYRA  ·  BUILT FOR WHAT’S NEXT</Text>
           </View>
         </ScrollView>
+        {screen === "home" ? (
+          <View style={styles.fixedNavShell}>
+          </View>
+        ) : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -1384,7 +1365,8 @@ export default function App() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.bg },
   flex: { flex: 1 },
-  scroll: { flexGrow: 1, paddingHorizontal: 25, paddingTop: 18, paddingBottom: 24 },
+  scroll: { flexGrow: 1, paddingHorizontal: 25, paddingTop: 18, paddingBottom: 34 },
+  fixedNavShell: { backgroundColor: C.bg, paddingHorizontal: 16, paddingTop: 5, paddingBottom: Platform.OS === "ios" ? 5 : 8 },
   header: { flexDirection: "row", alignItems: "center", gap: 10 },
   brandMark: { width: 36, height: 36, borderRadius: 11, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, alignItems: "center", justifyContent: "center" },
   brandE: { color: C.silver, fontSize: 23, fontWeight: "300", letterSpacing: -2 },
@@ -1488,7 +1470,7 @@ const styles = StyleSheet.create({
   aiPanel: { backgroundColor: C.surface, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 22, alignItems: "center", marginTop: 12 },
   aiOrb: { width: 52, height: 52, lineHeight: 52, textAlign: "center", borderRadius: 18, overflow: "hidden", color: C.cyan, backgroundColor: C.surface2, fontSize: 23, fontWeight: "300", marginBottom: 18 },
   accountEmail: { color: C.muted, fontSize: 11, marginBottom: 16 },
-  bottomNav: { flexDirection: "row", alignItems: "center", justifyContent: "space-around", backgroundColor: "#14191E", borderWidth: 1, borderColor: "#293139", borderRadius: 18, paddingHorizontal: 5, paddingTop: 7, paddingBottom: 7, marginTop: 18, marginBottom: 5, minHeight: 67, shadowColor: "#000000", shadowOpacity: 0.24, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 9 },
+  bottomNav: { flexDirection: "row", alignItems: "center", justifyContent: "space-around", backgroundColor: "#14191E", borderWidth: 1, borderColor: "#293139", borderRadius: 18, paddingHorizontal: 5, paddingTop: 7, paddingBottom: 7, minHeight: 67, shadowColor: "#000000", shadowOpacity: 0.24, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 9 },
   navItem: { alignItems: "center", justifyContent: "center", flex: 1, minHeight: 52, borderRadius: 13, gap: 4, paddingVertical: 5 },
   navItemActive: { backgroundColor: "#203138", borderWidth: 1, borderColor: "#31515A" },
   navItemPressed: { opacity: 0.72, transform: [{ scale: 0.96 }] },
