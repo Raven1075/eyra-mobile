@@ -1016,6 +1016,24 @@ export default function App() {
                     <ActionButton title={storeCatalogue ? "Refresh store connection" : "Connect M&M Luxe House"} onPress={connectMmluxeStore} busy={busy} />
                     <ActionButton title="Open storefront" onPress={() => void run(async () => { await Linking.openURL("https://mmluxe.co.ke"); })} secondary />
                   </View>
+                  {managementCatalogue ? (
+                    <>
+                      <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Store catalogue</Text><Text style={styles.sectionMeta}>{managementCatalogue.pagination.total} PRODUCTS</Text></View>
+                      <View style={styles.projectPicker}>
+                        <View style={[styles.projectChip, styles.projectChipActive]}><Text style={[styles.projectChipText, styles.projectChipTextActive]}>{managementCatalogue.categories.length} CATEGORIES</Text></View>
+                        <View style={[styles.projectChip, styles.projectChipActive]}><Text style={[styles.projectChipText, styles.projectChipTextActive]}>{managementCatalogue.brands.length} BRANDS</Text></View>
+                      </View>
+                      {managementCatalogue.products.map(product => (
+                        <View key={product.id} style={styles.projectCard}>
+                          <Text style={styles.noteTitle}>{product.name}</Text>
+                          <Text style={styles.eventTime}>{product.brand || "Unbranded"} · {product.category || "Uncategorised"} · {product.sku || "NO SKU"}</Text>
+                          <Text style={styles.eventName}>KES {(product.salePrice ?? product.price).toLocaleString()}</Text>
+                          <Text style={styles.eventTime}>{product.available ? "PUBLISHED" : "HIDDEN"} · STOCK {product.stockQuantity == null ? "NOT TRACKED" : product.stockQuantity}</Text>
+                        </View>
+                      ))}
+                      <Text style={styles.reminderFootnote}>Catalogue is connected in read-only mode for this stage. Product editing and category/brand controls are next.</Text>
+                    </>
+                  ) : null}
                   <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Your businesses</Text><Text style={styles.sectionMeta}>{workspaces.filter(item => item.type === "business").length} WORKSPACES</Text></View>
                   {workspaces.filter(item => item.type === "business").length === 0 ? (
                     <View style={styles.emptyCard}><Text style={styles.emptyTitle}>No business workspace yet</Text><Text style={styles.emptyCopy}>Create one for M&M Luxe House. It will keep business records separate from your personal data.</Text></View>
