@@ -185,6 +185,32 @@ export default function App() {
     setRoutines(routineResult.routines);
     const noteResult = await personalApi.listNotes(token, workspace.id);
     setNotes(noteResult.notes);
+
+    // Restore the connected M&M business workspace from the API on every session.
+    try {
+      let businessWorkspace = workspaceResult.workspaces.find(item =>
+        item.type === "business" && item.name.trim().toLowerCase() === "m&m luxe house"
+      );
+      if (!businessWorkspace) {
+        const created = await workspaceApi.create(token, "M&M Luxe House");
+        businessWorkspace = created.workspace;
+        setWorkspaces(current => [...current, created.workspace]);
+      }
+      const [catalogue, orders, overview, management] = await Promise.all([
+        storeIntegrationApi.catalogue(token, businessWorkspace.id),
+        storeIntegrationApi.orders(token, businessWorkspace.id),
+        storeIntegrationApi.overview(token, businessWorkspace.id),
+        storeIntegrationApi.managementCatalogue(token, businessWorkspace.id)
+      ]);
+      setStoreCatalogue(catalogue);
+      setManagementCatalogue(management);
+      setStoreOverview(overview);
+      setBusinessOrders(orders.orders.map(order => ({ ...order, _id: order.id })));
+      setActiveBusinessWorkspace(businessWorkspace);
+      setHomeTab("Business");
+    } catch (e) {
+      message(e instanceof Error ? "M&M Luxe House could not be refreshed: " + e.message : "M&M Luxe House could not be refreshed.", true);
+    }
   }
 
   useEffect(() => {
@@ -1355,6 +1381,30 @@ export default function App() {
         </ScrollView>
         {screen === "home" ? (
           <View style={styles.fixedNavShell}>
+            <View style={styles.bottomNav}>
+              {([
+                { label: "Business", value: "Business" as HomeTab, glyph: "⌂" },
+                { label: "Plan", value: "Planner" as HomeTab, glyph: "◷" },
+                { label: "Tasks", value: "Tasks" as HomeTab, glyph: "✓" },
+                { label: "Tools", value: "More" as HomeTab, glyph: "◇" },
+                { label: "Account", value: "Workspace" as HomeTab, glyph: "○" }
+              ]).map(item => {
+                const active = homeTab === item.value ||
+                  (item.value === "More" && ["Projects", "Notes", "AI"].includes(homeTab));
+                return (
+                  <Pressable
+                    key={item.label}
+                    accessibilityRole="button"
+                    accessibilityLabel={item.label}
+                    onPress={() => setHomeTab(item.value)}
+                    style={({ pressed }) => [styles.navItem, active && styles.navItemActive, pressed && styles.navItemPressed]}
+                  >
+                    <Text style={[styles.navGlyph, active && styles.navGlyphActive]}>{item.glyph}</Text>
+                    <Text style={[styles.navLabel, active && styles.navLabelActive]}>{item.label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
         ) : null}
       </KeyboardAvoidingView>
