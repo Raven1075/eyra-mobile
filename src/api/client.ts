@@ -1,3 +1,5 @@
+declare const process: { env: { EXPO_PUBLIC_API_URL?: string } };
+
 export const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, "") ??
   "https://eyra-api.onrender.com";
