@@ -358,6 +358,31 @@ export type MmluxeStoreOverview = {
 };
 
 export const storeIntegrationApi = {
+  updateManagementProduct: (accessToken: string, workspaceId: string, id: string, fields: Record<string, unknown>) =>
+    authenticatedRequest<{ product: { id: string; name: string; price: number; salePrice: number | null; available: boolean; stockQuantity: number | null } }>(
+      `/api/v1/integrations/mmluxe/management/products/${encodeURIComponent(id)}`, accessToken, workspaceId,
+      { method: "PATCH", body: JSON.stringify(fields) }
+    ),
+  createManagementCategory: (accessToken: string, workspaceId: string, name: string) =>
+    authenticatedRequest<{ category: { id: string; name: string; slug: string; active: boolean } }>(
+      "/api/v1/integrations/mmluxe/management/categories", accessToken, workspaceId,
+      { method: "POST", body: JSON.stringify({ name }) }
+    ),
+  updateManagementCategory: (accessToken: string, workspaceId: string, id: string, fields: Record<string, unknown>) =>
+    authenticatedRequest<{ category: { id: string; name: string; slug: string; active: boolean } }>(
+      `/api/v1/integrations/mmluxe/management/categories/${encodeURIComponent(id)}`, accessToken, workspaceId,
+      { method: "PATCH", body: JSON.stringify(fields) }
+    ),
+  createManagementBrand: (accessToken: string, workspaceId: string, name: string, category = "Watches") =>
+    authenticatedRequest<{ brand: { id: string; name: string; slug: string; category: string; active: boolean } }>(
+      "/api/v1/integrations/mmluxe/management/brands", accessToken, workspaceId,
+      { method: "POST", body: JSON.stringify({ name, category }) }
+    ),
+  updateManagementBrand: (accessToken: string, workspaceId: string, id: string, fields: Record<string, unknown>) =>
+    authenticatedRequest<{ brand: { id: string; name: string; slug: string; category: string; active: boolean } }>(
+      `/api/v1/integrations/mmluxe/management/brands/${encodeURIComponent(id)}`, accessToken, workspaceId,
+      { method: "PATCH", body: JSON.stringify(fields) }
+    ),
   managementCatalogue: (accessToken: string, workspaceId: string, search = "") =>
     authenticatedRequest<MmluxeManagementCatalogue>(
       `/api/v1/integrations/mmluxe/management/catalogue?limit=50${search ? `&search=${encodeURIComponent(search)}` : ""}`, accessToken, workspaceId
