@@ -84,6 +84,14 @@ export default function App() {
   const [businessOrders, setBusinessOrders] = useState<Array<EyraOrder | (MmluxeStoreOrder & { _id: string })>>([]);
   const [storeCatalogue, setStoreCatalogue] = useState<MmluxeStoreCatalogue | null>(null);
   const [managementCatalogue, setManagementCatalogue] = useState<MmluxeManagementCatalogue | null>(null);
+  const [editingStoreProductId, setEditingStoreProductId] = useState<string | null>(null);
+  const [storeProductName, setStoreProductName] = useState("");
+  const [storeProductPrice, setStoreProductPrice] = useState("");
+  const [storeProductSalePrice, setStoreProductSalePrice] = useState("");
+  const [storeProductStock, setStoreProductStock] = useState("");
+  const [newStoreCategory, setNewStoreCategory] = useState("");
+  const [newStoreBrand, setNewStoreBrand] = useState("");
+  const [newStoreBrandCategory, setNewStoreBrandCategory] = useState("Watches");
   const [storeOverview, setStoreOverview] = useState<MmluxeStoreOverview | null>(null);
   const [selectedStoreOrder, setSelectedStoreOrder] = useState<MmluxeStoreOrder | null>(null);
   const [tasks, setTasks] = useState<PersonalTask[]>([]);
@@ -253,6 +261,63 @@ export default function App() {
       setActiveBusinessWorkspace(businessWorkspace);
       setHomeTab("Business");
       message(`${catalogue.products.length} live products and ${orders.orders.length} recent orders loaded from M&M Luxe House.`);
+    });
+  }
+
+  function beginStoreProductEdit(product: NonNullable<MmluxeManagementCatalogue>["products"][number]) {
+    setEditingStoreProductId(product.id);
+    setStoreProductName(product.name);
+    setStoreProductPrice(String(product.price));
+    setStoreProductSalePrice(product.salePrice == null ? "" : String(product.salePrice));
+    setStoreProductStock(product.stockQuantity == null ? "" : String(product.stockQuantity));
+  }
+
+  async function saveStoreProduct() {
+    if (!accessToken || !activeBusinessWorkspace || !editingStoreProductId || !managementCatalogue) return;
+    const price = Number(storeProductPrice);
+    const salePrice = storeProductSalePrice.trim() ? Number(storeProductSalePrice) : null;
+    const stockQuantity = storeProductStock.trim() ? Number(storeProductStock) : null;
+    if (!storeProductName.trim() || !Number.isFinite(price) || price < 0 ||
+        (salePrice !== null && (!Number.isFinite(salePrice) || salePrice < 0 || salePrice > price)) ||
+        (stockQuantity !== null && (!Number.isInteger(stockQuantity) || stockQuantity < 0))) {
+      message("Check the product name, price, sale price and stock quantity.", true);
+      return;
+    }
+    await run(async () => {
+      const result = await storeIntegrationApi.updateManagementProduct(accessToken, activeBusinessWorkspace.id, editingStoreProductId, {
+        name: storeProductName.trim(), price, salePrice, stockQuantity
+      });
+      setManagementCatalogue(current => current ? {
+        ...current,
+        products: current.products.map(item => item.id === editingStoreProductId ? {
+          ...item, name: result.product.name, price: result.product.price,
+          salePrice: result.product.salePrice, stockQuantity: result.product.stockQuantity
+        } : item)
+      } : current);
+      setEditingStoreProductId(null);
+      message("Product updated and recorded in the store audit log.");
+    });
+  }
+
+  async function createStoreCategory() {
+    if (!accessToken || !activeBusinessWorkspace || !managementCatalogue || !newStoreCategory.trim()) return;
+    await run(async () => {
+      await storeIntegrationApi.createManagementCategory(accessToken, activeBusinessWorkspace.id, newStoreCategory.trim());
+      const refreshed = await storeIntegrationApi.managementCatalogue(accessToken, activeBusinessWorkspace.id);
+      setManagementCatalogue(refreshed);
+      setNewStoreCategory("");
+      message("Category created.");
+    });
+  }
+
+  async function createStoreBrand() {
+    if (!accessToken || !activeBusinessWorkspace || !managementCatalogue || !newStoreBrand.trim()) return;
+    await run(async () => {
+      await storeIntegrationApi.createManagementBrand(accessToken, activeBusinessWorkspace.id, newStoreBrand.trim(), newStoreBrandCategory.trim() || "Watches");
+      const refreshed = await storeIntegrationApi.managementCatalogue(accessToken, activeBusinessWorkspace.id);
+      setManagementCatalogue(refreshed);
+      setNewStoreBrand("");
+      message("Brand created.");
     });
   }
 
@@ -1031,7 +1096,43 @@ export default function App() {
                           <Text style={styles.eventTime}>{product.available ? "PUBLISHED" : "HIDDEN"} · STOCK {product.stockQuantity == null ? "NOT TRACKED" : product.stockQuantity}</Text>
                         </View>
                       ))}
-                      <Text style={styles.reminderFootnote}>Catalogue is connected in read-only mode for this stage. Product editing and category/brand controls are next.</Text>
+                      <View style={styles.eventComposer}>
+                        <Text style={styles.formLabel}>ADD CATEGORY</Text>
+                        <TextInput value={newStoreCategory} onChangeText={setNewStoreCategory} placeholder="Category name" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} />
+                        <Pressable onPress={createStoreCategory} disabled={busy || !newStoreCategory.trim()} style={[styles.eventButton, (busy || !newStoreCategory.trim()) && { opacity: 0.45 }]}><Text style={styles.eventButtonText}>Create category</Text></Pressable>
+                        <Text style={[styles.formLabel, { marginTop: 14 }]}>ADD BRAND</Text>
+                        <TextInput value={newStoreBrand} onChangeText={setNewStoreBrand} placeholder="Brand name" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} />
+                        <TextInput value={newStoreBrandCategory} onChangeText={setNewStoreBrandCategory} placeholder="Brand category · e.g. Watches" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} />
+                        <Pressable onPress={createStoreBrand} disabled={busy || !newStoreBrand.trim()} style={[styles.eventButton, (busy || !newStoreBrand.trim()) && { opacity: 0.45 }]}><Text style={styles.eventButtonText}>Create brand</Text></Pressable>
+                      </View>
+                      <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Categories</Text><Text style={styles.sectionMeta}>{managementCatalogue.categories.length} TOTAL</Text></View>
+                      {managementCatalogue.categories.map(category => <View key={category.id} style={styles.workspaceStrip}><View style={styles.workspaceDetails}><Text style={styles.workspaceTitle}>{category.name}</Text><Text style={styles.workspaceSub}>{category.slug}</Text></View><Text style={styles.activeLabel}>{category.active ? "ACTIVE" : "INACTIVE"}</Text></View>)}
+                      <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Brands</Text><Text style={styles.sectionMeta}>{managementCatalogue.brands.length} TOTAL</Text></View>
+                      {managementCatalogue.brands.map(brand => <View key={brand.id} style={styles.workspaceStrip}><View style={styles.workspaceDetails}><Text style={styles.workspaceTitle}>{brand.name}</Text><Text style={styles.workspaceSub}>{brand.category}</Text></View><Text style={styles.activeLabel}>{brand.active ? "ACTIVE" : "INACTIVE"}</Text></View>)}
+                      <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Products</Text><Text style={styles.sectionMeta}>{managementCatalogue.products.length} LOADED</Text></View>
+                      {managementCatalogue.products.map(product => (
+                        <View key={product.id} style={styles.projectCard}>
+                          <Text style={styles.noteTitle}>{product.name}</Text>
+                          <Text style={styles.eventTime}>{product.brand || "Unbranded"} · {product.category || "Uncategorised"} · {product.sku || "NO SKU"}</Text>
+                          <Text style={styles.eventName}>KES {(product.salePrice ?? product.price).toLocaleString()}</Text>
+                          <Text style={styles.eventTime}>{product.available ? "PUBLISHED" : "HIDDEN"} · STOCK {product.stockQuantity == null ? "NOT TRACKED" : product.stockQuantity}</Text>
+                          {editingStoreProductId === product.id ? (
+                            <View style={{ marginTop: 12 }}>
+                              <Text style={styles.formLabel}>PRODUCT NAME</Text>
+                              <TextInput value={storeProductName} onChangeText={setStoreProductName} style={styles.eventInput} placeholder="Product name" placeholderTextColor="#68737C" editable={!busy} />
+                              <View style={styles.timeRow}>
+                                <View style={styles.timeField}><Text style={styles.formLabel}>PRICE · KES</Text><TextInput value={storeProductPrice} onChangeText={setStoreProductPrice} keyboardType="decimal-pad" style={styles.eventInput} placeholder="0" placeholderTextColor="#68737C" editable={!busy} /></View>
+                                <View style={styles.timeField}><Text style={styles.formLabel}>SALE PRICE</Text><TextInput value={storeProductSalePrice} onChangeText={setStoreProductSalePrice} keyboardType="decimal-pad" style={styles.eventInput} placeholder="Optional" placeholderTextColor="#68737C" editable={!busy} /></View>
+                              </View>
+                              <Text style={styles.formLabel}>STOCK QUANTITY · BLANK = NOT TRACKED</Text>
+                              <TextInput value={storeProductStock} onChangeText={setStoreProductStock} keyboardType="number-pad" style={styles.eventInput} placeholder="Optional" placeholderTextColor="#68737C" editable={!busy} />
+                              <Pressable onPress={saveStoreProduct} disabled={busy} style={styles.eventButton}><Text style={styles.eventButtonText}>Save product</Text></Pressable>
+                              <Pressable onPress={() => setEditingStoreProductId(null)} style={styles.noteCancel}><Text style={styles.reminderDismissText}>Cancel</Text></Pressable>
+                            </View>
+                          ) : <Pressable onPress={() => beginStoreProductEdit(product)} disabled={busy} style={styles.reminderAction}><Text style={styles.reminderActionText}>Edit product</Text></Pressable>}
+                        </View>
+                      ))}
+                      <Text style={styles.reminderFootnote}>Product changes, category creation and brand creation are routed through EYRA and recorded by the M&M backend. Storefront checkout and payment settings are unchanged.</Text>
                     </>
                   ) : null}
                   <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Your businesses</Text><Text style={styles.sectionMeta}>{workspaces.filter(item => item.type === "business").length} WORKSPACES</Text></View>
