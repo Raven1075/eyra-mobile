@@ -447,7 +447,9 @@ export default function App() {
       }
       setActiveBusinessWorkspace(workspace);
       setHomeTab("Business");
-      message(workspace.name + " opened.");
+      if (workspace.name.trim().toLowerCase() !== "m&m luxe house") {
+        message(workspace.name + " opened.");
+      }
     });
   }
 
