@@ -639,7 +639,7 @@ export default function App() {
             <View style={styles.homeContent}>
               <View style={styles.dashboardTop}>
                 <View>
-                  <Text style={styles.eyebrow}>{activeBusinessWorkspace ? "BUSINESS WORKSPACE" : "PERSONAL WORKSPACE"}</Text>
+                  <Text style={styles.eyebrow}>{activeBusinessWorkspace && homeTab === "Business" ? "BUSINESS WORKSPACE" : "PERSONAL WORKSPACE"}</Text>
                   <Text style={styles.dashboardGreeting}>Good to have you{user?.displayName ? "," : ""}</Text>
                   <Text style={styles.dashboardName}>{user?.displayName || "back"}.</Text>
                 </View>
@@ -974,7 +974,7 @@ export default function App() {
 
               <View style={styles.bottomNav}>
                 {(["Home", "Planner", "Tasks", "Business", "More"] as HomeTab[]).map(tab => (
-                  <Pressable key={tab} onPress={() => setHomeTab(tab)} style={styles.navItem}>
+                  <Pressable key={tab} onPress={() => { if (tab === "Home" && activeBusinessWorkspace) returnToPersonalWorkspace(); else setHomeTab(tab); }} style={styles.navItem}>
                     <View style={[styles.navIndicator, homeTab === tab && styles.navIndicatorActive]} />
                     <Text style={[styles.navLabel, homeTab === tab && styles.navLabelActive]}>{tab}</Text>
                   </Pressable>
