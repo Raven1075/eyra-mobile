@@ -269,6 +269,24 @@ export const workspaceApi = {
     })
 };
 
+export type EyraOrder = {
+  _id: string;
+  orderNumber: string;
+  customer: { name: string; phone: string; email?: string };
+  total: number;
+  currency: string;
+  paymentStatus: "unpaid" | "pending" | "paid" | "failed" | "refunded";
+  status: "new" | "processing" | "ready" | "dispatched" | "delivered" | "on_hold" | "cancelled";
+  createdAt: string;
+};
+
+export const ordersApi = {
+  list: (accessToken: string, workspaceId: string) =>
+    authenticatedRequest<{ orders: EyraOrder[]; total: number }>(
+      "/api/v1/orders?limit=50", accessToken, workspaceId
+    )
+};
+
 export type EyraNotification = {
   _id: string;
   category: "orders" | "payments" | "inventory" | "delivery" | "workspace" | "personal";
