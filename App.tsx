@@ -75,7 +75,7 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [homeTab, setHomeTab] = useState<HomeTab>("Home");
+  const [homeTab, setHomeTab] = useState<HomeTab>("Business");
   const [accessToken, setAccessToken] = useState("");
   const [workspaceId, setWorkspaceId] = useState("");
   const [workspaces, setWorkspaces] = useState<EyraWorkspace[]>([]);
@@ -804,7 +804,7 @@ export default function App() {
             <View style={styles.homeContent}>
               <View style={styles.dashboardTop}>
                 <View>
-                  <Text style={styles.eyebrow}>{activeBusinessWorkspace && homeTab === "Business" ? "BUSINESS WORKSPACE" : "PERSONAL WORKSPACE"}</Text>
+                  <Text style={styles.eyebrow}>{homeTab === "Business" ? "BUSINESS WORKSPACE" : "PERSONAL WORKSPACE"}</Text>
                   <Text style={styles.dashboardGreeting}>Good to have you{user?.displayName ? "," : ""}</Text>
                   <Text style={styles.dashboardName}>{user?.displayName || "back"}.</Text>
                 </View>
@@ -1270,12 +1270,27 @@ export default function App() {
               )}
 
               <View style={styles.bottomNav}>
-                {(["Home", "Planner", "Tasks", "Business", "More"] as HomeTab[]).map(tab => (
-                  <Pressable key={tab} onPress={() => { if (tab === "Home" && activeBusinessWorkspace) returnToPersonalWorkspace(); else setHomeTab(tab); }} style={styles.navItem}>
-                    <View style={[styles.navIndicator, homeTab === tab && styles.navIndicatorActive]} />
-                    <Text style={[styles.navLabel, homeTab === tab && styles.navLabelActive]}>{tab}</Text>
-                  </Pressable>
-                ))}
+                {([
+                  { tab: "Business" as HomeTab, label: "Business", glyph: "▦" },
+                  { tab: "Planner" as HomeTab, label: "Plan", glyph: "◷" },
+                  { tab: "Tasks" as HomeTab, label: "Tasks", glyph: "✓" },
+                  { tab: "More" as HomeTab, label: "Tools", glyph: "⌘" },
+                  { tab: "Workspace" as HomeTab, label: "Account", glyph: "◉" }
+                ]).map(item => {
+                  const active = homeTab === item.tab;
+                  return (
+                    <Pressable
+                      key={item.tab}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      onPress={() => setHomeTab(item.tab)}
+                      style={({ pressed }) => [styles.navItem, active && styles.navItemActive, pressed && styles.navItemPressed]}
+                    >
+                      <Text style={[styles.navGlyph, active && styles.navGlyphActive]}>{item.glyph}</Text>
+                      <Text style={[styles.navLabel, active && styles.navLabelActive]}>{item.label}</Text>
+                    </Pressable>
+                  );
+                })}
               </View>
             </View>
           ) : (
@@ -1377,13 +1392,13 @@ const styles = StyleSheet.create({
   headerSpacer: { flex: 1 },
   accountTag: { color: C.muted, fontSize: 9, letterSpacing: 1.8, fontWeight: "600" },
   content: { paddingTop: 65, flex: 1 },
-  homeContent: { paddingTop: 42, flex: 1 },
-  dashboardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 28 },
+  homeContent: { paddingTop: 25, flex: 1 },
+  dashboardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 22, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: C.line },
   dashboardGreeting: { color: C.muted, fontSize: 13, marginBottom: 3 },
   dashboardName: { color: C.text, fontSize: 29, fontWeight: "600", letterSpacing: -0.8 },
   avatar: { width: 42, height: 42, borderRadius: 14, backgroundColor: C.surface2, borderWidth: 1, borderColor: C.line, alignItems: "center", justifyContent: "center" },
   avatarText: { color: C.silver, fontSize: 16, fontWeight: "600" },
-  focusCard: { minHeight: 174, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 16, padding: 20, marginBottom: 30, overflow: "hidden" },
+  focusCard: { minHeight: 174, backgroundColor: "#151F24", borderWidth: 1, borderColor: "#29434A", borderRadius: 18, padding: 20, marginBottom: 24, overflow: "hidden" },
   focusTitle: { color: C.text, fontSize: 23, lineHeight: 29, fontWeight: "600", letterSpacing: -0.5, maxWidth: 230, marginBottom: 9 },
   focusAccent: { position: "absolute", right: -22, bottom: -32, width: 112, height: 112, borderRadius: 56, borderWidth: 1, borderColor: "#33434A" },
   sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 13 },
@@ -1473,11 +1488,13 @@ const styles = StyleSheet.create({
   aiPanel: { backgroundColor: C.surface, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 22, alignItems: "center", marginTop: 12 },
   aiOrb: { width: 52, height: 52, lineHeight: 52, textAlign: "center", borderRadius: 18, overflow: "hidden", color: C.cyan, backgroundColor: C.surface2, fontSize: 23, fontWeight: "300", marginBottom: 18 },
   accountEmail: { color: C.muted, fontSize: 11, marginBottom: 16 },
-  bottomNav: { flexDirection: "row", justifyContent: "space-between", borderTopWidth: 1, borderTopColor: C.line, paddingTop: 13, marginTop: 22, marginBottom: 8 },
-  navItem: { alignItems: "center", flex: 1, gap: 7 },
-  navIndicator: { width: 15, height: 2, borderRadius: 1, backgroundColor: "transparent" },
-  navIndicatorActive: { width: 19, backgroundColor: C.cyan },
-  navLabel: { color: C.muted, fontSize: 9, fontWeight: "500" },
+  bottomNav: { flexDirection: "row", alignItems: "center", justifyContent: "space-around", backgroundColor: "#14191E", borderWidth: 1, borderColor: "#293139", borderRadius: 18, paddingHorizontal: 5, paddingTop: 7, paddingBottom: 7, marginTop: 18, marginBottom: 5, minHeight: 67, shadowColor: "#000000", shadowOpacity: 0.24, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 9 },
+  navItem: { alignItems: "center", justifyContent: "center", flex: 1, minHeight: 52, borderRadius: 13, gap: 4, paddingVertical: 5 },
+  navItemActive: { backgroundColor: "#203138", borderWidth: 1, borderColor: "#31515A" },
+  navItemPressed: { opacity: 0.72, transform: [{ scale: 0.96 }] },
+  navGlyph: { color: "#87939C", fontSize: 19, lineHeight: 22, fontWeight: "500" },
+  navGlyphActive: { color: C.cyan, fontWeight: "700" },
+  navLabel: { color: C.muted, fontSize: 9, fontWeight: "600", letterSpacing: 0.15 },
   navLabelActive: { color: C.text, fontWeight: "700" },
   heroRule: { width: 34, height: 2, backgroundColor: C.cyan, marginBottom: 22 },
   eyebrow: { color: C.cyan, fontSize: 9, letterSpacing: 2.2, fontWeight: "700", marginBottom: 15 },
