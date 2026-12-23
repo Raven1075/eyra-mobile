@@ -121,6 +121,12 @@ export default function App() {
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
   const [showArchivedProjects, setShowArchivedProjects] = useState(false);
 
+  const openDashboardTasks = tasks.filter(task => task.status !== "completed" && task.status !== "cancelled");
+  const todayDashboardTasks = openDashboardTasks.filter(task => task.dueAt && new Date(task.dueAt).toDateString() === new Date().toDateString());
+  const dashboardTasks = (todayDashboardTasks.length ? todayDashboardTasks : openDashboardTasks).slice(0, 3);
+  const upcomingDashboardEvents = events.filter(event => new Date(event.startsAt).getTime() >= Date.now()).sort((a, b) => a.startsAt.localeCompare(b.startsAt)).slice(0, 3);
+  const activeDashboardProjects = projects.filter(project => project.status === "active").length;
+
   const visibleTasks = tasks.filter(task => {
     if (taskStatusFilter === "open" && task.status === "completed") return false;
     if (taskStatusFilter === "completed" && task.status !== "completed") return false;
@@ -616,14 +622,62 @@ export default function App() {
                   {notifications.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>No notifications</Text><Text style={styles.emptyCopy}>Reminder alerts and workspace updates will appear here.</Text></View> : notifications.slice(0, 5).map(item => <Pressable key={item._id} onPress={() => !item.readAt && markNotificationRead(item._id)} style={styles.reminderRow}><View style={styles.reminderDetails}><Text style={[styles.eventName, item.readAt && styles.reminderDone]}>{item.title}</Text><Text style={styles.eventTime}>{item.body}</Text><Text style={styles.reminderStatus}>{item.readAt ? "READ" : "UNREAD"} · {new Date(item.createdAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</Text></View>{!item.readAt ? <View style={styles.reminderAction}><Text style={styles.reminderActionText}>Read</Text></View> : null}</Pressable>)}
                   <View style={styles.sectionHeader}>
                     <Text style={styles.sectionTitle}>Your day</Text>
-                    <Text style={styles.sectionMeta}>OVERVIEW</Text>
+                    <Text style={styles.sectionMeta}>AT A GLANCE</Text>
                   </View>
-                  <View style={styles.emptyCard}>
-                    <View style={styles.emptyMark}><Text style={styles.emptyMarkText}>＋</Text></View>
-                    <Text style={styles.emptyTitle}>Start with one priority</Text>
-                    <Text style={styles.emptyCopy}>Your tasks and schedule will appear here once you add them.</Text>
-                    <Pressable style={styles.textAction} onPress={() => setHomeTab("Tasks")}><Text style={styles.textActionLabel}>Open tasks  →</Text></Pressable>
+                  <View style={{ flexDirection: "row", gap: 9, marginBottom: 24 }}>
+                    <Pressable onPress={() => setHomeTab("Tasks")} style={{ flex: 1, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 13 }}>
+                      <Text style={{ color: C.silver, fontSize: 21, fontWeight: "600" }}>{openDashboardTasks.length}</Text>
+                      <Text style={{ color: C.muted, fontSize: 9, letterSpacing: 0.8, marginTop: 5 }}>OPEN TASKS</Text>
+                    </Pressable>
+                    <Pressable onPress={() => setHomeTab("Planner")} style={{ flex: 1, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 13 }}>
+                      <Text style={{ color: C.silver, fontSize: 21, fontWeight: "600" }}>{upcomingDashboardEvents.length}</Text>
+                      <Text style={{ color: C.muted, fontSize: 9, letterSpacing: 0.8, marginTop: 5 }}>UPCOMING</Text>
+                    </Pressable>
+                    <Pressable onPress={() => setHomeTab("Projects")} style={{ flex: 1, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 13 }}>
+                      <Text style={{ color: C.silver, fontSize: 21, fontWeight: "600" }}>{activeDashboardProjects}</Text>
+                      <Text style={{ color: C.muted, fontSize: 9, letterSpacing: 0.8, marginTop: 5 }}>PROJECTS</Text>
+                    </Pressable>
                   </View>
+                  <View style={styles.sectionHeader}>
+                    <Text style={styles.sectionTitle}>{todayDashboardTasks.length ? "Today's priorities" : "Open priorities"}</Text>
+                    <Pressable onPress={() => setHomeTab("Tasks")}><Text style={styles.textActionLabel}>All tasks →</Text></Pressable>
+                  </View>
+                  {dashboardTasks.length === 0 ? (
+                    <View style={styles.emptyCard}>
+                      <Text style={styles.emptyTitle}>A clear list.</Text>
+                      <Text style={styles.emptyCopy}>You have no open tasks. Add a priority when you are ready.</Text>
+                      <Pressable style={styles.textAction} onPress={() => setHomeTab("Tasks")}><Text style={styles.textActionLabel}>Create a task →</Text></Pressable>
+                    </View>
+                  ) : dashboardTasks.map(task => (
+                    <Pressable key={task._id} onPress={() => setHomeTab("Tasks")} style={styles.reminderRow}>
+                      <View style={styles.reminderDetails}>
+                        <Text style={styles.eventName}>{task.title}</Text>
+                        <Text style={styles.eventTime}>{task.dueAt ? "DUE · " + new Date(task.dueAt).toLocaleDateString() : "NO DEADLINE"} · {task.priority.toUpperCase()}</Text>
+                      </View>
+                      <View style={styles.reminderAction}><Text style={styles.reminderActionText}>View</Text></View>
+                    </Pressable>
+                  ))}
+                  <View style={[styles.sectionHeader, { marginTop: 13 }]}>
+                    <Text style={styles.sectionTitle}>Coming up</Text>
+                    <Pressable onPress={() => setHomeTab("Planner")}><Text style={styles.textActionLabel}>Open planner →</Text></Pressable>
+                  </View>
+                  {upcomingDashboardEvents.length === 0 ? (
+                    <View style={styles.emptyCard}>
+                      <Text style={styles.emptyTitle}>Nothing scheduled next</Text>
+                      <Text style={styles.emptyCopy}>Your upcoming events will appear here.</Text>
+                    </View>
+                  ) : upcomingDashboardEvents.map(event => (
+                    <View key={event._id} style={styles.eventRow}>
+                      <View style={styles.eventDateBlock}>
+                        <Text style={styles.eventDay}>{new Date(event.startsAt).toLocaleDateString(undefined, { day: "2-digit" })}</Text>
+                        <Text style={styles.eventMonth}>{new Date(event.startsAt).toLocaleDateString(undefined, { month: "short" }).toUpperCase()}</Text>
+                      </View>
+                      <View style={styles.eventDetails}>
+                        <Text style={styles.eventName}>{event.title}</Text>
+                        <Text style={styles.eventTime}>{new Date(event.startsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} – {new Date(event.endsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</Text>
+                      </View>
+                    </View>
+                  ))}
                   <View style={styles.sectionHeader}>
                     <Text style={styles.sectionTitle}>Your space</Text>
                   </View>
