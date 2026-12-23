@@ -14,7 +14,7 @@ import {
   View
 } from "react-native";
 import { StatusBar as ExpoStatusBar } from "expo-status-bar";
-import { authApi, personalApi, notificationsApi, type AuthUser, type PersonalTask, type PersonalEvent, type PersonalReminder, type PersonalNote, type PersonalProject, type PersonalRoutine, type PersonalRoutineAnalytics, type EyraNotification } from "./src/api/client";
+import { authApi, personalApi, notificationsApi, workspaceApi, type EyraWorkspace, type AuthUser, type PersonalTask, type PersonalEvent, type PersonalReminder, type PersonalNote, type PersonalProject, type PersonalRoutine, type PersonalRoutineAnalytics, type EyraNotification } from "./src/api/client";
 import { clearSession, readSession, saveSession } from "./src/auth/session";
 
 type Screen = "login" | "register" | "forgot" | "reset" | "verify" | "home";
@@ -77,6 +77,8 @@ export default function App() {
   const [homeTab, setHomeTab] = useState<HomeTab>("Home");
   const [accessToken, setAccessToken] = useState("");
   const [workspaceId, setWorkspaceId] = useState("");
+  const [workspaces, setWorkspaces] = useState<EyraWorkspace[]>([]);
+  const [businessWorkspaceName, setBusinessWorkspaceName] = useState("");
   const [tasks, setTasks] = useState<PersonalTask[]>([]);
   const [taskTitle, setTaskTitle] = useState("");
   const [selectedTaskProjectId, setSelectedTaskProjectId] = useState<string | null>(null);
@@ -149,7 +151,10 @@ export default function App() {
   }
 
   async function loadPersonalTasks(token: string) {
-    const workspace = await personalApi.getPersonalWorkspace(token);
+    const workspaceResult = await workspaceApi.list(token);
+    setWorkspaces(workspaceResult.workspaces);
+    const workspace = workspaceResult.workspaces.find(item => item.type === "personal");
+    if (!workspace) throw new Error("Your Personal workspace could not be found.");
     setWorkspaceId(workspace.id);
     const result = await personalApi.listTasks(token, workspace.id);
     setTasks(result.tasks);
@@ -791,8 +796,37 @@ export default function App() {
                   <Text style={styles.eyebrow}>YOUR EYRA ACCOUNT</Text>
                   <Text style={styles.tabTitle}>Workspace</Text>
                   <Text style={styles.tabCopy}>Switch between your personal space and the businesses you manage.</Text>
-                  <View style={styles.workspaceStrip}><View style={styles.workspaceIcon}><Text style={styles.workspaceIconText}>P</Text></View><View style={styles.workspaceDetails}><Text style={styles.workspaceTitle}>Personal</Text><Text style={styles.workspaceSub}>Current workspace</Text></View><Text style={styles.activeLabel}>ACTIVE</Text></View>
-                  <View style={styles.infoCard}><Text style={styles.infoTitle}>Business workspaces</Text><Text style={styles.infoCopy}>Your business workspace setup will be added here. Your personal space remains separate.</Text></View>
+                  {workspaces.filter(item => item.type === "personal").map(item => (
+                    <View key={item.id} style={styles.workspaceStrip}>
+                      <View style={styles.workspaceIcon}><Text style={styles.workspaceIconText}>P</Text></View>
+                      <View style={styles.workspaceDetails}><Text style={styles.workspaceTitle}>{item.name}</Text><Text style={styles.workspaceSub}>Private workspace · Personal tools</Text></View>
+                      <Text style={styles.activeLabel}>ACTIVE</Text>
+                    </View>
+                  ))}
+                  <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Business workspaces</Text><Text style={styles.sectionMeta}>{workspaces.filter(item => item.type === "business").length} CREATED</Text></View>
+                  {workspaces.filter(item => item.type === "business").length === 0 ? (
+                    <View style={styles.infoCard}><Text style={styles.infoTitle}>A separate space for every business</Text><Text style={styles.infoCopy}>Create a business workspace to keep its operations, team and records separate from your personal activity.</Text></View>
+                  ) : workspaces.filter(item => item.type === "business").map(item => (
+                    <View key={item.id} style={styles.workspaceStrip}>
+                      <View style={styles.workspaceIcon}><Text style={styles.workspaceIconText}>B</Text></View>
+                      <View style={styles.workspaceDetails}><Text style={styles.workspaceTitle}>{item.name}</Text><Text style={styles.workspaceSub}>{item.role === "owner" ? "Owner" : item.role || "Member"} · {item.settings?.currency || "KES"}</Text></View>
+                      <Text style={styles.activeLabel}>READY</Text>
+                    </View>
+                  ))}
+                  <View style={styles.eventComposer}>
+                    <Text style={styles.formLabel}>CREATE BUSINESS WORKSPACE</Text>
+                    <TextInput value={businessWorkspaceName} onChangeText={setBusinessWorkspaceName} placeholder="Business name" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} />
+                    <Pressable disabled={busy || businessWorkspaceName.trim().length < 2} onPress={async () => {
+                      if (!accessToken) return;
+                      await run(async () => {
+                        const result = await workspaceApi.create(accessToken, businessWorkspaceName.trim());
+                        setWorkspaces(current => [...current, result.workspace]);
+                        setBusinessWorkspaceName("");
+                        message(result.workspace.name + " workspace created.");
+                      });
+                    }} style={[styles.eventButton, (busy || businessWorkspaceName.trim().length < 2) && { opacity: 0.45 }]}><Text style={styles.eventButtonText}>Create workspace</Text></Pressable>
+                  </View>
+                  <View style={styles.infoCard}><Text style={styles.infoTitle}>Personal and business stay separate</Text><Text style={styles.infoCopy}>Your personal tasks, notes and calendar remain in Personal. Business workspace tools will be enabled as their modules are built.</Text></View>
                   <Text style={styles.accountEmail}>{user?.email}</Text>
                   <ActionButton busy={busy} title="Sign out" onPress={signOut} secondary />
                 </View>
