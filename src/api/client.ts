@@ -331,6 +331,17 @@ export type MmluxeStoreOrders = {
   pagination?: { page: number; limit: number; total: number; pages: number } | null;
 };
 
+
+export type MmluxeStoreOverview = {
+  store: "M&M Luxe House";
+  connected: boolean;
+  syncedAt: string;
+  generatedAt: string;
+  totals: { orders: number; activeOrders: number; sales: number; paidSales: number; unpaidOrders: number };
+  today: { orders: number; sales: number };
+  byStatus: Record<string, number>;
+};
+
 export const storeIntegrationApi = {
   catalogue: (accessToken: string, workspaceId: string) =>
     authenticatedRequest<MmluxeStoreCatalogue>(
@@ -339,6 +350,10 @@ export const storeIntegrationApi = {
   orders: (accessToken: string, workspaceId: string) =>
     authenticatedRequest<MmluxeStoreOrders>(
       "/api/v1/integrations/mmluxe/orders", accessToken, workspaceId
+    ),
+  overview: (accessToken: string, workspaceId: string) =>
+    authenticatedRequest<MmluxeStoreOverview>(
+      "/api/v1/integrations/mmluxe/overview", accessToken, workspaceId
     )
 };
 
