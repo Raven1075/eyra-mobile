@@ -586,6 +586,11 @@ export default function App() {
       setUser(null);
       setAccessToken("");
       setWorkspaceId("");
+      setWorkspaces([]);
+      setActiveBusinessWorkspace(null);
+      setBusinessOrders([]);
+      setStoreCatalogue(null);
+      setHomeTab("Home");
       setTasks([]);
       setTaskTitle("");
       setEvents([]);
