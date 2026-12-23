@@ -354,6 +354,11 @@ export const storeIntegrationApi = {
   overview: (accessToken: string, workspaceId: string) =>
     authenticatedRequest<MmluxeStoreOverview>(
       "/api/v1/integrations/mmluxe/overview", accessToken, workspaceId
+    ),
+  updateOrderStatus: (accessToken: string, workspaceId: string, orderId: string, status: string, expectedStatus: string) =>
+    authenticatedRequest<{ order: { id: string; orderNumber: string; status: string; paymentStatus: string; updatedAt: string } }>(
+      `/api/v1/integrations/mmluxe/orders/${encodeURIComponent(orderId)}/status`, accessToken, workspaceId,
+      { method: "PATCH", body: JSON.stringify({ status, expectedStatus }) }
     )
 };
 
