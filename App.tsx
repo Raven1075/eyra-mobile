@@ -81,6 +81,7 @@ export default function App() {
   const [workspaces, setWorkspaces] = useState<EyraWorkspace[]>([]);
   const [businessWorkspaceName, setBusinessWorkspaceName] = useState("");
   const [activeBusinessWorkspace, setActiveBusinessWorkspace] = useState<EyraWorkspace | null>(null);
+  const [businessSection, setBusinessSection] = useState<"Overview" | "Orders" | "Products" | "Categories" | "Brands">("Overview");
   const [businessOrders, setBusinessOrders] = useState<Array<EyraOrder | (MmluxeStoreOrder & { _id: string })>>([]);
   const [storeCatalogue, setStoreCatalogue] = useState<MmluxeStoreCatalogue | null>(null);
   const [managementCatalogue, setManagementCatalogue] = useState<MmluxeManagementCatalogue | null>(null);
@@ -841,7 +842,18 @@ export default function App() {
                 <View style={styles.tabPanel}>
                   <Text style={styles.eyebrow}>BUSINESS OVERVIEW</Text>
                   <Text style={styles.tabTitle}>{activeBusinessWorkspace.name}</Text>
-                  <Text style={styles.tabCopy}>A live view of orders in this business workspace.</Text>
+                  <Text style={styles.tabCopy}>Manage your store from dedicated operational sections.</Text>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7, marginBottom: 18 }}>
+                    {(["Overview", "Orders", "Products", "Categories", "Brands"] as const).map(section => (
+                      <Pressable key={section} onPress={() => { setBusinessSection(section); setSelectedStoreOrder(null); }}
+                        style={{ paddingVertical: 9, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: businessSection === section ? C.cyan : C.line, backgroundColor: businessSection === section ? "#203138" : C.surface }}>
+                        <Text style={{ color: businessSection === section ? C.cyan : C.silver, fontSize: 11, fontWeight: "700" }}>{section}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                  {businessSection === "Overview" ? (
+                    <View>
+
                   {storeOverview ? (
                     <View style={{ gap: 9, marginBottom: 18 }}>
                       <View style={{ flexDirection: "row", gap: 9 }}>
@@ -897,6 +909,9 @@ export default function App() {
                       <Text style={{ color: C.muted, fontSize: 9, letterSpacing: 0.8, marginTop: 5 }}>PAID</Text>
                     </View>
                   </View>
+                  </View>
+                  {businessSection === "Orders" ? (
+                  <View>
                   {selectedStoreOrder ? (
                     <View style={[styles.infoCard, { marginBottom: 16 }]}>
                       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
@@ -948,6 +963,71 @@ export default function App() {
                       {"items" in order ? <Text style={styles.textActionLabel}>Details →</Text> : null}
                     </Pressable>
                   ))}
+                  </View>
+                  ) : null}
+                  {businessSection === "Products" ? (
+                    <View>
+                      <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Products</Text><Text style={styles.sectionMeta}>{managementCatalogue?.pagination.total ?? 0} TOTAL</Text></View>
+                      <View style={styles.eventComposer}>
+                        <Text style={styles.formLabel}>SEARCH CATALOGUE</Text>
+                        <TextInput value={storeCatalogueSearch} onChangeText={setStoreCatalogueSearch} onSubmitEditing={searchStoreCatalogue} returnKeyType="search" placeholder="Product name, SKU or brand" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} />
+                        <Pressable onPress={searchStoreCatalogue} disabled={busy} style={styles.eventButton}><Text style={styles.eventButtonText}>Search products</Text></Pressable>
+                      </View>
+                      {managementCatalogue?.products.map(product => (
+                        <View key={product.id} style={styles.projectCard}>
+                          <Text style={styles.noteTitle}>{product.name}</Text>
+                          <Text style={styles.eventTime}>{product.brand || "Unbranded"} · {product.category || "Uncategorised"} · {product.sku || "NO SKU"}</Text>
+                          <Text style={styles.eventName}>KES {(product.salePrice ?? product.price).toLocaleString()}</Text>
+                          <Text style={styles.eventTime}>{product.available ? "PUBLISHED" : "HIDDEN"} · STOCK {product.stockQuantity == null ? "NOT TRACKED" : product.stockQuantity}</Text>
+                          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
+                            <Pressable onPress={() => beginStoreProductEdit(product)} style={styles.reminderAction}><Text style={styles.reminderActionText}>Edit</Text></Pressable>
+                            <Pressable onPress={() => void toggleStoreProductAvailability(product)} disabled={busy} style={styles.reminderAction}><Text style={styles.reminderActionText}>{product.available ? "Hide" : "Publish"}</Text></Pressable>
+                          </View>
+                          {editingStoreProductId === product.id ? (
+                            <View style={{ marginTop: 12, gap: 7 }}>
+                              <Text style={styles.formLabel}>PRODUCT NAME</Text>
+                              <TextInput value={storeProductName} onChangeText={setStoreProductName} style={styles.eventInput} placeholder="Product name" placeholderTextColor="#68737C" editable={!busy} />
+                              <Text style={styles.formLabel}>PRICE (KES)</Text>
+                              <TextInput value={storeProductPrice} onChangeText={setStoreProductPrice} style={styles.eventInput} keyboardType="decimal-pad" placeholder="Price" placeholderTextColor="#68737C" editable={!busy} />
+                              <Text style={styles.formLabel}>SALE PRICE (OPTIONAL)</Text>
+                              <TextInput value={storeProductSalePrice} onChangeText={setStoreProductSalePrice} style={styles.eventInput} keyboardType="decimal-pad" placeholder="Sale price" placeholderTextColor="#68737C" editable={!busy} />
+                              <Text style={styles.formLabel}>STOCK QUANTITY (OPTIONAL)</Text>
+                              <TextInput value={storeProductStock} onChangeText={setStoreProductStock} style={styles.eventInput} keyboardType="number-pad" placeholder="Stock quantity" placeholderTextColor="#68737C" editable={!busy} />
+                              <View style={{ flexDirection: "row", gap: 8 }}>
+                                <View style={{ flex: 1 }}><ActionButton title="Save changes" onPress={saveStoreProduct} busy={busy} /></View>
+                                <View style={{ flex: 1 }}><ActionButton title="Cancel" onPress={() => setEditingStoreProductId(null)} secondary /></View>
+                              </View>
+                            </View>
+                          ) : null}
+                        </View>
+                      ))}
+                      {managementCatalogue && storeCataloguePage < managementCatalogue.pagination.pages ? <ActionButton title="Load more products" onPress={loadMoreStoreProducts} busy={busy} secondary /> : null}
+                      {!managementCatalogue?.products.length ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>No products found</Text><Text style={styles.emptyCopy}>Refresh the catalogue or change your search.</Text></View> : null}
+                    </View>
+                  ) : null}
+                  {businessSection === "Categories" ? (
+                    <View>
+                      <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Categories</Text><Text style={styles.sectionMeta}>{managementCatalogue?.categories.length ?? 0} TOTAL</Text></View>
+                      <View style={styles.eventComposer}>
+                        <Text style={styles.formLabel}>NEW CATEGORY</Text>
+                        <TextInput value={newStoreCategory} onChangeText={setNewStoreCategory} placeholder="Category name" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} />
+                        <Pressable onPress={createStoreCategory} disabled={busy || !newStoreCategory.trim()} style={[styles.eventButton, (busy || !newStoreCategory.trim()) && { opacity: 0.45 }]}><Text style={styles.eventButtonText}>Create category</Text></Pressable>
+                      </View>
+                      {managementCatalogue?.categories.map(category => <View key={category.id} style={styles.workspaceStrip}><View style={styles.workspaceDetails}><Text style={styles.workspaceTitle}>{category.name}</Text><Text style={styles.workspaceSub}>{category.slug} · {category.active ? "ACTIVE" : "INACTIVE"}</Text></View><Pressable onPress={() => void toggleStoreCategory(category)} disabled={busy} style={styles.reminderAction}><Text style={styles.reminderActionText}>{category.active ? "Deactivate" : "Activate"}</Text></Pressable></View>)}
+                    </View>
+                  ) : null}
+                  {businessSection === "Brands" ? (
+                    <View>
+                      <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Brands</Text><Text style={styles.sectionMeta}>{managementCatalogue?.brands.length ?? 0} TOTAL</Text></View>
+                      <View style={styles.eventComposer}>
+                        <Text style={styles.formLabel}>NEW BRAND</Text>
+                        <TextInput value={newStoreBrand} onChangeText={setNewStoreBrand} placeholder="Brand name" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} />
+                        <TextInput value={newStoreBrandCategory} onChangeText={setNewStoreBrandCategory} placeholder="Brand category · e.g. Watches" placeholderTextColor="#68737C" style={styles.eventInput} editable={!busy} />
+                        <Pressable onPress={createStoreBrand} disabled={busy || !newStoreBrand.trim()} style={[styles.eventButton, (busy || !newStoreBrand.trim()) && { opacity: 0.45 }]}><Text style={styles.eventButtonText}>Create brand</Text></Pressable>
+                      </View>
+                      {managementCatalogue?.brands.map(brand => <View key={brand.id} style={styles.workspaceStrip}><View style={styles.workspaceDetails}><Text style={styles.workspaceTitle}>{brand.name}</Text><Text style={styles.workspaceSub}>{brand.category}{brand.featured ? " · FEATURED" : ""} · {brand.active ? "ACTIVE" : "INACTIVE"}</Text></View><Pressable onPress={() => void toggleStoreBrand(brand)} disabled={busy} style={styles.reminderAction}><Text style={styles.reminderActionText}>{brand.active ? "Deactivate" : "Activate"}</Text></Pressable></View>)}
+                    </View>
+                  ) : null}
                   <View style={styles.infoCard}><Text style={styles.infoTitle}>Business records are isolated</Text><Text style={styles.infoCopy}>This view reads orders only from the selected business workspace. Personal tasks, notes and calendar data remain separate.</Text></View>
                   <ActionButton title="Return to Personal" onPress={returnToPersonalWorkspace} secondary />
                 </View>
