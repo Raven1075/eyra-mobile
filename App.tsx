@@ -1002,32 +1002,6 @@ export default function App() {
                     }} style={[styles.eventButton, (busy || businessWorkspaceName.trim().length < 2) && { opacity: 0.45 }]}><Text style={styles.eventButtonText}>Create workspace</Text></Pressable>
                   </View>
                 </View>
-              ) : homeTab === "Business" ? (
-                <View style={styles.tabPanel}>
-                  <Text style={styles.eyebrow}>BUSINESS OPERATIONS</Text>
-                  <Text style={styles.tabTitle}>Business</Text>
-                  <Text style={styles.tabCopy}>Connect your store to bring live products and orders into EYRA.</Text>
-                  <View style={styles.homeCard}>
-                    <Text style={styles.cardEyebrow}>STORE INTEGRATION</Text>
-                    <Text style={styles.cardTitle}>M&M Luxe House</Text>
-                    <Text style={styles.cardCopy}>Connect your M&M Luxe House account to view its live catalogue and recent customer orders here.</Text>
-                    <Pressable disabled={busy} onPress={() => void connectMmluxeStore()} style={[styles.eventButton, busy && { opacity: 0.55 }]}>
-                      {busy ? <ActivityIndicator color={C.bg} /> : <Text style={styles.eventButtonText}>Connect M&M Luxe House</Text>}
-                    </Pressable>
-                    <Pressable onPress={() => void Linking.openURL("https://mmluxe.co.ke")} style={[styles.eventButton, { backgroundColor: C.surface2, marginTop: 9 }]}>
-                      <Text style={[styles.eventButtonText, { color: C.silver }]}>Open storefront</Text>
-                    </Pressable>
-                  </View>
-                  {workspaces.filter(item => item.type === "business").map(item => (
-                    <View key={item.id} style={styles.workspaceStrip}>
-                      <View style={styles.workspaceIcon}><Text style={styles.workspaceIconText}>B</Text></View>
-                      <View style={styles.workspaceDetails}><Text style={styles.workspaceTitle}>{item.name}</Text><Text style={styles.workspaceSub}>{item.role === "owner" ? "Owner" : item.role || "Member"}</Text></View>
-                      <Pressable onPress={() => void openBusinessWorkspace(item)} style={styles.reminderAction}><Text style={styles.reminderActionText}>Open</Text></Pressable>
-                    </View>
-                  ))}
-                  {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
-                  {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-                </View>
               ) : homeTab === "More" ? (
                 <View style={styles.tabPanel}>
                   <Text style={styles.eyebrow}>YOUR EYRA TOOLS</Text>
