@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Linking,
   Platform,
@@ -778,7 +779,7 @@ export default function App() {
                         const paymentBlocksFulfilment = ["processing", "dispatched", "delivered"].includes(next || "") &&
                           selectedStoreOrder.paymentMethod === "paystack" && selectedStoreOrder.paymentStatus !== "paid";
                         return next && !paymentBlocksFulfilment ? (
-                          <Pressable onPress={() => updateMmluxeOrderStatus(next)} style={{ backgroundColor: C.surface, borderWidth: 1, borderColor: C.cyan, borderRadius: 10, paddingVertical: 12, paddingHorizontal: 14, marginTop: 12, alignItems: "center" }}>
+                          <Pressable onPress={() => Alert.alert("Update order status", `Move order ${selectedStoreOrder.orderNumber} from ${selectedStoreOrder.status} to ${next}?`, [{ text: "Keep current", style: "cancel" }, { text: "Confirm", onPress: () => void updateMmluxeOrderStatus(next) }])} style={{ backgroundColor: C.surface, borderWidth: 1, borderColor: C.cyan, borderRadius: 10, paddingVertical: 12, paddingHorizontal: 14, marginTop: 12, alignItems: "center" }}>
                             <Text style={{ color: C.cyan, fontSize: 11, fontWeight: "700", letterSpacing: 0.6 }}>MOVE TO {next.toUpperCase()}</Text>
                           </Pressable>
                         ) : paymentBlocksFulfilment ? (
