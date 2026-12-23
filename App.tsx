@@ -721,7 +721,7 @@ export default function App() {
                     <Link title="Forgot password?" onPress={() => go("forgot")} />
                   </View>
                   <Field label="" value={password} onChangeText={setPassword} placeholder="Enter your password" secure={!showPassword} showPassword={showPassword} onTogglePassword={() => setShowPassword(v => !v)} />
-                  <Button title="Sign in" onPress={signIn} />
+                  <ActionButton busy={busy} title="Sign in" onPress={signIn} />
                   <View style={styles.switchRow}>
                     <Text style={styles.switchText}>New to EYRA? </Text>
                     <Link title="Create account" onPress={() => go("register")} />
@@ -733,7 +733,7 @@ export default function App() {
                 <>
                   <Field label="PASSWORD" value={password} onChangeText={setPassword} placeholder="At least 12 characters" secure={!showPassword} showPassword={showPassword} onTogglePassword={() => setShowPassword(v => !v)} />
                   <Text style={styles.helper}>Use at least 12 characters.</Text>
-                  <Button title="Create account" onPress={register} />
+                  <ActionButton busy={busy} title="Create account" onPress={register} />
                   <View style={styles.switchRow}>
                     <Text style={styles.switchText}>Already registered? </Text>
                     <Link title="Sign in" onPress={() => go("login")} />
@@ -743,15 +743,15 @@ export default function App() {
 
               {screen === "forgot" ? (
                 <>
-                  <Button title="Send reset link" onPress={forgot} />
-                  <Button title="Back to sign in" onPress={() => go("login")} secondary />
+                  <ActionButton busy={busy} title="Send reset link" onPress={forgot} />
+                  <ActionButton busy={busy} title="Back to sign in" onPress={() => go("login")} secondary />
                 </>
               ) : null}
 
               {screen === "reset" ? (
                 <>
                   <Field label="NEW PASSWORD" value={password} onChangeText={setPassword} placeholder="At least 12 characters" secure={!showPassword} showPassword={showPassword} onTogglePassword={() => setShowPassword(v => !v)} />
-                  <Button title="Update password" onPress={reset} />
+                  <ActionButton busy={busy} title="Update password" onPress={reset} />
                 </>
               ) : null}
 
@@ -761,8 +761,8 @@ export default function App() {
                     <Text style={styles.infoTitle}>One more step</Text>
                     <Text style={styles.infoCopy}>Open the verification email sent to {email || "your email address"} and follow its link. EYRA will verify the token and return you here when the app link is configured.</Text>
                   </View>
-                  <Button title="Resend verification email" onPress={resend} />
-                  <Button title="Back to sign in" onPress={() => go("login")} secondary />
+                  <ActionButton busy={busy} title="Resend verification email" onPress={resend} />
+                  <ActionButton busy={busy} title="Back to sign in" onPress={() => go("login")} secondary />
                 </>
               ) : null}
 
