@@ -306,10 +306,39 @@ export type MmluxeStoreCatalogue = {
   products: MmluxeStoreProduct[];
 };
 
+
+export type MmluxeStoreOrder = {
+  id: string;
+  orderNumber: string;
+  customer: { name: string; phone: string; email?: string };
+  items: Array<{ productId?: string; name: string; category?: string; color?: string; variant?: string; unitPrice: number; quantity: number; lineTotal: number }>;
+  subtotal: number;
+  delivery: { method?: string; locationName?: string; fee: number; trackingReference?: string; trackingUrl?: string };
+  total: number;
+  currency: string;
+  paymentMethod: string;
+  paymentStatus: string;
+  status: string;
+  createdAt: string;
+  updatedAt?: string;
+};
+
+export type MmluxeStoreOrders = {
+  store: "M&M Luxe House";
+  connected: boolean;
+  syncedAt: string;
+  orders: MmluxeStoreOrder[];
+  pagination?: { page: number; limit: number; total: number; pages: number } | null;
+};
+
 export const storeIntegrationApi = {
   catalogue: (accessToken: string, workspaceId: string) =>
     authenticatedRequest<MmluxeStoreCatalogue>(
       "/api/v1/integrations/mmluxe/catalogue", accessToken, workspaceId
+    ),
+  orders: (accessToken: string, workspaceId: string) =>
+    authenticatedRequest<MmluxeStoreOrders>(
+      "/api/v1/integrations/mmluxe/orders", accessToken, workspaceId
     )
 };
 
