@@ -14,7 +14,7 @@ import {
   View
 } from "react-native";
 import { StatusBar as ExpoStatusBar } from "expo-status-bar";
-import { authApi, personalApi, notificationsApi, workspaceApi, type EyraWorkspace, type AuthUser, type PersonalTask, type PersonalEvent, type PersonalReminder, type PersonalNote, type PersonalProject, type PersonalRoutine, type PersonalRoutineAnalytics, type EyraNotification } from "./src/api/client";
+import { authApi, personalApi, notificationsApi, workspaceApi, ordersApi, type EyraWorkspace, type EyraOrder, type AuthUser, type PersonalTask, type PersonalEvent, type PersonalReminder, type PersonalNote, type PersonalProject, type PersonalRoutine, type PersonalRoutineAnalytics, type EyraNotification } from "./src/api/client";
 import { clearSession, readSession, saveSession } from "./src/auth/session";
 
 type Screen = "login" | "register" | "forgot" | "reset" | "verify" | "home";
@@ -79,6 +79,8 @@ export default function App() {
   const [workspaceId, setWorkspaceId] = useState("");
   const [workspaces, setWorkspaces] = useState<EyraWorkspace[]>([]);
   const [businessWorkspaceName, setBusinessWorkspaceName] = useState("");
+  const [activeBusinessWorkspace, setActiveBusinessWorkspace] = useState<EyraWorkspace | null>(null);
+  const [businessOrders, setBusinessOrders] = useState<EyraOrder[]>([]);
   const [tasks, setTasks] = useState<PersonalTask[]>([]);
   const [taskTitle, setTaskTitle] = useState("");
   const [selectedTaskProjectId, setSelectedTaskProjectId] = useState<string | null>(null);
@@ -222,6 +224,23 @@ export default function App() {
     return () => subscription.remove();
   }, []);
 
+
+  async function openBusinessWorkspace(workspace: EyraWorkspace) {
+    if (!accessToken) return;
+    await run(async () => {
+      const result = await ordersApi.list(accessToken, workspace.id);
+      setBusinessOrders(result.orders);
+      setActiveBusinessWorkspace(workspace);
+      setHomeTab("Home");
+      message(workspace.name + " opened.");
+    });
+  }
+
+  function returnToPersonalWorkspace() {
+    setActiveBusinessWorkspace(null);
+    setHomeTab("Home");
+    message("Personal workspace active.");
+  }
 
   async function refreshNotifications() {
     if (!accessToken || !workspaceId) return;
@@ -602,14 +621,48 @@ export default function App() {
             <View style={styles.homeContent}>
               <View style={styles.dashboardTop}>
                 <View>
-                  <Text style={styles.eyebrow}>PERSONAL WORKSPACE</Text>
+                  <Text style={styles.eyebrow}>{activeBusinessWorkspace ? "BUSINESS WORKSPACE" : "PERSONAL WORKSPACE"}</Text>
                   <Text style={styles.dashboardGreeting}>Good to have you{user?.displayName ? "," : ""}</Text>
                   <Text style={styles.dashboardName}>{user?.displayName || "back"}.</Text>
                 </View>
                 <View style={styles.avatar}><Text style={styles.avatarText}>{(user?.displayName || "E").trim().charAt(0).toUpperCase()}</Text></View>
               </View>
 
-              {homeTab === "Home" ? (
+              {homeTab === "Home" && activeBusinessWorkspace ? (
+                <View style={styles.tabPanel}>
+                  <Text style={styles.eyebrow}>BUSINESS OVERVIEW</Text>
+                  <Text style={styles.tabTitle}>{activeBusinessWorkspace.name}</Text>
+                  <Text style={styles.tabCopy}>A live view of orders in this business workspace.</Text>
+                  <View style={{ flexDirection: "row", gap: 9, marginBottom: 22 }}>
+                    <View style={{ flex: 1, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 13 }}>
+                      <Text style={{ color: C.silver, fontSize: 21, fontWeight: "600" }}>{businessOrders.length}</Text>
+                      <Text style={{ color: C.muted, fontSize: 9, letterSpacing: 0.8, marginTop: 5 }}>RECENT ORDERS</Text>
+                    </View>
+                    <View style={{ flex: 1, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 13 }}>
+                      <Text style={{ color: C.silver, fontSize: 21, fontWeight: "600" }}>{businessOrders.filter(order => order.status === "new").length}</Text>
+                      <Text style={{ color: C.muted, fontSize: 9, letterSpacing: 0.8, marginTop: 5 }}>NEW ORDERS</Text>
+                    </View>
+                    <View style={{ flex: 1, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 13 }}>
+                      <Text style={{ color: C.silver, fontSize: 21, fontWeight: "600" }}>{businessOrders.filter(order => order.paymentStatus === "paid").length}</Text>
+                      <Text style={{ color: C.muted, fontSize: 9, letterSpacing: 0.8, marginTop: 5 }}>PAID</Text>
+                    </View>
+                  </View>
+                  <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Recent orders</Text><Pressable onPress={() => void openBusinessWorkspace(activeBusinessWorkspace)}><Text style={styles.textActionLabel}>Refresh</Text></Pressable></View>
+                  {businessOrders.length === 0 ? (
+                    <View style={styles.emptyCard}><Text style={styles.emptyTitle}>No orders yet</Text><Text style={styles.emptyCopy}>Orders created in this business workspace will appear here.</Text></View>
+                  ) : businessOrders.slice(0, 12).map(order => (
+                    <View key={order._id} style={styles.reminderRow}>
+                      <View style={styles.reminderDetails}>
+                        <Text style={styles.eventName}>{order.orderNumber}</Text>
+                        <Text style={styles.eventTime}>{order.customer?.name || "Customer"} · {order.currency || "KES"} {Number(order.total || 0).toLocaleString()}</Text>
+                        <Text style={styles.reminderStatus}>{order.status.toUpperCase()} · PAYMENT {order.paymentStatus.toUpperCase()}</Text>
+                      </View>
+                    </View>
+                  ))}
+                  <View style={styles.infoCard}><Text style={styles.infoTitle}>Business records are isolated</Text><Text style={styles.infoCopy}>This view reads orders only from the selected business workspace. Personal tasks, notes and calendar data remain separate.</Text></View>
+                  <ActionButton title="Return to Personal" onPress={returnToPersonalWorkspace} secondary />
+                </View>
+              ) : homeTab === "Home" ? (
                 <>
                   <View style={styles.focusCard}>
                     <Text style={styles.cardEyebrow}>A CLEARER WAY FORWARD</Text>
@@ -810,7 +863,7 @@ export default function App() {
                     <View key={item.id} style={styles.workspaceStrip}>
                       <View style={styles.workspaceIcon}><Text style={styles.workspaceIconText}>B</Text></View>
                       <View style={styles.workspaceDetails}><Text style={styles.workspaceTitle}>{item.name}</Text><Text style={styles.workspaceSub}>{item.role === "owner" ? "Owner" : item.role || "Member"} · {item.settings?.currency || "KES"}</Text></View>
-                      <Text style={styles.activeLabel}>READY</Text>
+                      <Pressable onPress={() => void openBusinessWorkspace(item)} style={styles.reminderAction}><Text style={styles.reminderActionText}>Open</Text></Pressable>
                     </View>
                   ))}
                   <View style={styles.eventComposer}>
