@@ -171,6 +171,13 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (screen !== "home" || !accessToken || !workspaceId) return;
+    void refreshNotifications();
+    const timer = setInterval(() => void refreshNotifications(), 30_000);
+    return () => clearInterval(timer);
+  }, [screen, accessToken, workspaceId]);
+
+  useEffect(() => {
     const handleUrl = async (url: string) => {
       try {
         const parsed = new URL(url);
@@ -597,6 +604,14 @@ export default function App() {
                     <Text style={styles.cardCopy}>Plan with purpose. Keep your priorities in view. Move at your own pace.</Text>
                     <View style={styles.focusAccent} />
                   </View>
+                  <View style={styles.sectionHeader}>
+                    <Text style={styles.sectionTitle}>Notifications</Text>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                      <Text style={styles.sectionMeta}>{unreadNotifications} UNREAD</Text>
+                      {unreadNotifications > 0 ? <Pressable onPress={markAllNotificationsRead}><Text style={styles.textActionLabel}>Mark all read</Text></Pressable> : null}
+                    </View>
+                  </View>
+                  {notifications.length === 0 ? <View style={styles.emptyCard}><Text style={styles.emptyTitle}>No notifications</Text><Text style={styles.emptyCopy}>Reminder alerts and workspace updates will appear here.</Text></View> : notifications.slice(0, 5).map(item => <Pressable key={item._id} onPress={() => !item.readAt && markNotificationRead(item._id)} style={styles.reminderRow}><View style={styles.reminderDetails}><Text style={[styles.eventName, item.readAt && styles.reminderDone]}>{item.title}</Text><Text style={styles.eventTime}>{item.body}</Text><Text style={styles.reminderStatus}>{item.readAt ? "READ" : "UNREAD"} · {new Date(item.createdAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</Text></View>{!item.readAt ? <View style={styles.reminderAction}><Text style={styles.reminderActionText}>Read</Text></View> : null}</Pressable>)}
                   <View style={styles.sectionHeader}>
                     <Text style={styles.sectionTitle}>Your day</Text>
                     <Text style={styles.sectionMeta}>OVERVIEW</Text>
